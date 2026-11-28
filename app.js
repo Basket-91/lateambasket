@@ -729,9 +729,10 @@ function initSsr() {
   $("#ticker-prev").onclick = () => $("#ticker-track").scrollBy({ left: -480, behavior: "smooth" });
   $("#ticker-next").onclick = () => $("#ticker-track").scrollBy({ left: 480, behavior: "smooth" });
   $("#modal-close").onclick = () => $("#match-modal").close();
-  const load = async () => { state.countdown = 300; try { if (!TV.loaded) await loadDiffusions(); await loadWindow(); showTicker(); $("#refresh-label").textContent = "Scores en direct"; } catch (e) { $("#ticker-track").innerHTML = '<div class="empty-state">Scores indisponibles pour le moment.</div>'; } };
+  const label = () => { const c = Math.max(0, state.countdown); $("#refresh-label").textContent = `Actualisation dans ${String(Math.floor(c / 60)).padStart(2, "0")}:${String(c % 60).padStart(2, "0")}`; };
+  const load = async () => { state.countdown = 300; label(); try { if (!TV.loaded) await loadDiffusions(); await loadWindow(); showTicker(); } catch (e) { $("#ticker-track").innerHTML = '<div class="empty-state">Scores indisponibles pour le moment.</div>'; } };
   $("#refresh-btn").onclick = () => { $("#refresh-label").textContent = "Actualisation…"; load(); };
-  load(); setInterval(load, 300000);
+  load(); setInterval(() => { state.countdown--; if (state.countdown <= 0) load(); else label(); }, 1000);
 }
 function init() {
   if (document.body.dataset.ssr) return initSsr();
