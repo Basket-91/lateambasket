@@ -1,0 +1,3 @@
+# ads.txt — à compléter quand ton compte Google AdSense est validé.
+# Remplace pub-XXXXXXXXXXXXXXXX par ton identifiant éditeur (AdSense > Compte > Informations sur le compte), puis supprime le "#" devant la ligne.
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

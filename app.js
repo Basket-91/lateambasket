@@ -25,7 +25,7 @@ const CH = { bein1: ["beIN SPORTS 1", "beIN 1", "bein"], bein2: ["beIN SPORTS 2"
 const TV = { list: [], loaded: false, updated: "" };
 async function loadDiffusions() {
   try {
-    const r = await fetch("diffusions.json", { cache: "no-cache" });
+    const r = await fetch("/diffusions.json", { cache: "no-cache" });
     if (r.ok) { const d = await r.json(); TV.list = (d.games || []).map(([iso, a, b, c]) => ({ ts: Date.parse(iso), a, b, pair: [a, b].sort().join("|"), ch: c })).filter(x => x.ts && CH[x.ch]); TV.updated = d.updated || ""; }
   } catch (e) { /* sans fichier : « à confirmer » partout */ }
   TV.loaded = true;
@@ -674,10 +674,17 @@ async function showPlayoffs() {
 
 /* ---------- Navigation, thème, rafraîchissement ---------- */
 const LOADERS = { calendar: () => showCalendar(), teams: () => showTeams(), stats: () => showLeaders(), standings: () => showStandings(), playoffs: () => showPlayoffs() };
-function navigate(page) {
+const ROUTES = { home: "/", calendar: "/calendrier", teams: "/equipes", stats: "/statistiques", standings: "/classement", playoffs: "/playoffs" };
+const PAGE_TITLE = { home: "La Team Basket — L'actu NBA, au quotidien", calendar: "Calendrier NBA — La Team Basket", teams: "Équipes NBA — La Team Basket", stats: "Statistiques NBA — La Team Basket", standings: "Classement NBA — La Team Basket", playoffs: "Playoffs NBA — La Team Basket" };
+const pageFromPath = p => Object.keys(ROUTES).find(k => ROUTES[k] === (p.length > 1 ? p.replace(/\/+$/, "") : p)) || "home";
+function navigate(page, opts = {}) {
+  if (!ROUTES[page]) page = "home";
   $$(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
-  $$(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  $$(".nav-link[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  document.title = PAGE_TITLE[page];
+  const can = document.head.querySelector('link[rel=canonical]'); if (can) can.href = location.origin.replace(/^https?:\/\/[^/]+/, "https://lateambasket.com") + ROUTES[page];
+  if (opts.push !== false && location.pathname !== ROUTES[page]) history.pushState({ page }, "", ROUTES[page]);
+  window.scrollTo({ top: 0, behavior: opts.push === false ? "auto" : "smooth" });
   $(".main-nav").classList.remove("open");
   if (LOADERS[page]) LOADERS[page]();
 }
@@ -722,9 +729,11 @@ function init() {
   $("#year").textContent = new Date().getFullYear();
   for (let y = 2026; y >= 1980; y--) $("#playoff-year").insertAdjacentHTML("beforeend", `<option value="${y}">${y} · Playoffs</option>`);
   $("#bracket").innerHTML = ""; $("#series-detail").innerHTML = "";
+  { const p0 = pageFromPath(location.pathname); if (p0 !== "home") navigate(p0, { push: false }); else history.replaceState({ page: "home" }, ""); }
   refreshData(); setInterval(tick, 1000);
 
-  $$(".nav-link").forEach(b => b.addEventListener("click", () => navigate(b.dataset.page)));
+  $$(".nav-link[data-page], .brand[data-page]").forEach(b => b.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); navigate(b.dataset.page); }));
+  window.addEventListener("popstate", () => navigate(pageFromPath(location.pathname), { push: false }));
   $$("[data-goto]").forEach(b => b.addEventListener("click", () => navigate(b.dataset.goto)));
   $$(".ticker-tab").forEach(b => b.addEventListener("click", () => { state.tickerMode = b.dataset.ticker; showTicker(); }));
   const openFrom = e => { const b = e.target.closest("[data-game]"); if (b && b.dataset.game) openGame(+b.dataset.game); };
