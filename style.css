@@ -361,3 +361,4 @@ a.nav-link{display:inline-block;text-decoration:none}
 .cb-actions{display:flex;gap:8px;flex-wrap:wrap}
 .cb-btn{padding:10px 16px;border-radius:999px;border:1px solid #ff7a1a;background:transparent;color:#fff;font-weight:700;cursor:pointer;font-size:.9rem}
 .cb-btn[data-a=accept],.cb-btn[data-a=save]{background:#ff7a1a;color:#111}
+.legal-text a.primary-button,.legal-text a.primary-button:visited{color:#fff}

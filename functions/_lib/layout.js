@@ -19,6 +19,22 @@ export const dot = a => `<i class="dot" style="--c:${TEAM_COLOR[a] || "#7a8699"}
 
 const NAV = [["/", "À la une"], ["/calendrier", "Calendrier"], ["/equipes", "Équipes"], ["/statistiques", "Statistiques"], ["/classement", "Classement"], ["/playoffs", "Playoffs"], ["/programme-tv", "Programme TV"]];
 
+const TICKER = `<div class="ticker-shell">
+    <div class="ticker-top">
+      <div class="ticker-switch" role="group" aria-label="Type de matchs">
+        <button class="ticker-tab active" data-ticker="results">Matchs de la nuit</button>
+        <button class="ticker-tab" data-ticker="upcoming">Prochains matchs <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="ticker-status"><span class="live-dot"></span><span id="refresh-label">Démo · actualisation dans 05:00</span><button id="refresh-btn" aria-label="Actualiser">↻</button></div>
+    </div>
+    <div class="ticker-line">
+      <button class="ticker-arrow" id="ticker-prev" aria-label="Défiler à gauche">‹</button>
+      <div class="ticker-track" id="ticker-track" tabindex="0" aria-label="Scores et prochains matchs"></div>
+      <button class="ticker-arrow" id="ticker-next" aria-label="Défiler à droite">›</button>
+    </div>
+  </div>`;
+const MODAL = `<dialog id="match-modal" class="match-modal"><div class="modal-head"><div><p class="eyebrow">FEUILLE DE MATCH</p><h2 id="modal-title">Boxscore</h2></div><button class="modal-close" id="modal-close" aria-label="Fermer">×</button></div><p class="modal-note"></p><div class="table-wrap"><table><thead><tr><th>Joueur</th><th>MIN</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CTR</th></tr></thead><tbody id="boxscore-body"></tbody></table></div></dialog>`;
+
 export function page({ title, description, path, body, active = "", robots = "index,follow", extraHead = "" }) {
   const url = SITE.domain + path, full = title.includes(SITE.name) ? title : `${title} — ${SITE.name}`;
   return `<!doctype html>
@@ -31,7 +47,8 @@ export function page({ title, description, path, body, active = "", robots = "in
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">${extraHead}
 </head>
-<body data-theme="dark"><script>try{if(localStorage.getItem("ltb-theme")==="light")document.body.dataset.theme="light"}catch(e){}</script>
+<body data-theme="dark" data-ssr="1"><script>try{if(localStorage.getItem("ltb-theme")==="light")document.body.dataset.theme="light"}catch(e){}</script>
+${TICKER}
 <header class="site-header">
 <a class="brand" href="/" aria-label="${SITE.name}, accueil"><img class="brand-logo brand-logo-dark" src="/logo-dark.svg" alt="${SITE.name}"><img class="brand-logo brand-logo-light" src="/logo-light.svg" alt="" aria-hidden="true"></a>
 <nav class="main-nav" aria-label="Navigation principale">${NAV.map(([h, l]) => `<a class="nav-link${h === active ? " active" : ""}" href="${h}">${l}</a>`).join("")}</nav>
@@ -40,7 +57,8 @@ export function page({ title, description, path, body, active = "", robots = "in
 </header>
 <main class="container">${body}</main>
 ${footer()}
-<script src="/site.js" defer></script><script src="/consent.js" defer></script>
+${MODAL}
+<script src="/site.js" defer></script><script src="/app.js" defer></script><script src="/consent.js" defer></script>
 </body></html>`;
 }
 

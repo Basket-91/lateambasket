@@ -721,7 +721,20 @@ function tick() {
   const m = String(Math.floor(Math.max(0, state.countdown) / 60)).padStart(2, "0"), s = String(Math.max(0, state.countdown) % 60).padStart(2, "0");
   $("#refresh-label").textContent = `Actualisation dans ${m}:${s}`;
 }
+function initSsr() {
+  $("#ticker-track").innerHTML = '<div class="empty-state">Chargement des scores…</div>';
+  state.tickerMode = "results";
+  $$(".ticker-tab").forEach(b => b.addEventListener("click", () => { state.tickerMode = b.dataset.ticker; showTicker(); }));
+  $("#ticker-track").addEventListener("click", e => { const b = e.target.closest("[data-game]"); if (b && b.dataset.game) openGame(+b.dataset.game); });
+  $("#ticker-prev").onclick = () => $("#ticker-track").scrollBy({ left: -480, behavior: "smooth" });
+  $("#ticker-next").onclick = () => $("#ticker-track").scrollBy({ left: 480, behavior: "smooth" });
+  $("#modal-close").onclick = () => $("#match-modal").close();
+  const load = async () => { state.countdown = 300; try { if (!TV.loaded) await loadDiffusions(); await loadWindow(); showTicker(); $("#refresh-label").textContent = "Scores en direct"; } catch (e) { $("#ticker-track").innerHTML = '<div class="empty-state">Scores indisponibles pour le moment.</div>'; } };
+  $("#refresh-btn").onclick = () => { $("#refresh-label").textContent = "Actualisation…"; load(); };
+  load(); setInterval(load, 300000);
+}
 function init() {
+  if (document.body.dataset.ssr) return initSsr();
   initTheme(); setHeadline(); showNews();
   $("#ticker-track").innerHTML = '<div class="empty-state">Chargement des scores…</div>';
   $("#home-scores").innerHTML = '<div class="loading">Chargement des scores…</div>';
