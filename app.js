@@ -152,7 +152,7 @@ async function hlMatches(d) {
   return list;
 }
 async function hlMatch(g) {
-  for (const d of [...new Set([ymd(g.when), ymd(new Date(g.ts + 864e5))])]) {
+  for (const d of [...new Set([ymd(g.when), ymd(new Date(g.ts + 864e5)), ymd(new Date(g.ts - 864e5))])]) {
     const m = (await hlMatches(d)).find(x => sameTeam(x.homeTeam, g.raw.home_team) && sameTeam(x.awayTeam, g.raw.visitor_team));
     if (m) return m;
   }
