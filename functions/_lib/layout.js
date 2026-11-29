@@ -17,7 +17,7 @@ export const TEAMS = { ATL:"Atlanta Hawks", BOS:"Boston Celtics", BKN:"Brooklyn 
 export const TEAM_COLOR = { ATL:"#E03A3E", BOS:"#1B9A4F", BKN:"#9EA2A8", CHA:"#1D8FA6", CHI:"#CE1141", CLE:"#B0275B", DAL:"#0A6CC9", DEN:"#FEC524", DET:"#C8102E", GSW:"#FFC72C", HOU:"#CE1141", IND:"#FDBB30", LAC:"#4A7BD0", LAL:"#7B4FB8", MEM:"#5D76A9", MIA:"#C1233F", MIL:"#1F8F4E", MIN:"#3D8BCB", NOP:"#B59A5B", NYK:"#2E7DD1", OKC:"#007AC1", ORL:"#0077C0", PHI:"#1F7FD0", PHX:"#E56020", POR:"#E03A3E", SAC:"#8A5AC8", SAS:"#C4CED4", TOR:"#CE1141", UTA:"#F9A01B", WAS:"#E31837" };
 export const dot = a => `<i class="dot" style="--c:${TEAM_COLOR[a] || "#7a8699"}"></i>`;
 
-const NAV = [["/", "À la une"], ["/calendrier", "Calendrier"], ["/equipes", "Équipes"], ["/statistiques", "Statistiques"], ["/classement", "Classement"], ["/playoffs", "Playoffs"], ["/programme-tv", "Programme TV"]];
+const NAV = [["/", "À la une"], ["/calendrier", "Calendrier"], ["/equipes", "Équipes"], ["/joueurs", "Joueurs"], ["/statistiques", "Statistiques"], ["/classement", "Classement"], ["/playoffs", "Playoffs"], ["/programme-tv", "Programme TV"]];
 
 const TICKER = `<div class="ticker-shell">
     <div class="ticker-top">

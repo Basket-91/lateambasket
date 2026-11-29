@@ -3,8 +3,8 @@
 // Optionnel : un espace KV lié sous le nom STATS permet de conserver les feuilles
 // de match terminées pour toujours (une seule requête API par match, tous visiteurs confondus).
 const BASE = "https://nba.highlightly.net/";
-const OK = /^(matches|box-score|standings|lineups|highlights|teams|players)(\/\d+)?$/;
-const PARAMS = new Set(["league", "date", "timezone", "limit", "offset", "season", "leagueType", "year", "abbreviation", "leagueName"]);
+const OK = /^(matches|box-score|standings|lineups|highlights|teams|players)(\/\d+(\/statistics)?)?$/;
+const PARAMS = new Set(["league", "date", "timezone", "limit", "offset", "season", "leagueType", "year", "abbreviation", "leagueName", "name"]);
 
 function ttlFor(p, stored) {
   if (/^(box-score|lineups)\//.test(p)) return stored ? 86400 : 120;

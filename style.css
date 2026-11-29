@@ -369,3 +369,7 @@ a.nav-link{display:inline-block;text-decoration:none}
 .tm-info .tm-k{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tm-info b{font-size:24px;font-weight:800}.tm-info small{color:var(--muted);line-height:1.5}
 .tm-h3{margin:6px 0 10px;font-size:1.15rem}
+.team-modal{position:relative}.team-modal .modal-close{position:absolute;top:14px;right:14px;z-index:2}
+.team-modal .team-detail-head{margin-bottom:14px;padding-right:50px}
+.sortable th[data-k]{cursor:pointer;user-select:none}.sortable th.sorted{color:var(--orange)}
+.pl-row{cursor:pointer}.pl-row:hover td{background:rgba(255,106,26,.08)}.more-cell{text-align:center;padding:14px}

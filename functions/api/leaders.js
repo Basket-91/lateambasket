@@ -117,7 +117,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     leaders[k] = ps.filter(p => p.g >= minG).map(p => ({ name: p.n, team: p.t, g: p.g, v: Math.round(p[k] / p.g * 10) / 10 })).sort((a, b) => b.v - a.v).slice(0, 5);
   }
   const french = ps.filter(p => FRENCH.includes(normName(p.n))).map(p => ({ name: p.n, team: p.t, g: p.g }));
-  const roster = ps.map(p => [p.n, p.t, p.g, Math.round(p.pts / p.g * 10) / 10, Math.round(p.reb / p.g * 10) / 10, Math.round(p.ast / p.g * 10) / 10]);
+  const roster = ps.map(p => [p.n, p.t, p.g, Math.round(p.pts / p.g * 10) / 10, Math.round(p.reb / p.g * 10) / 10, Math.round(p.ast / p.g * 10) / 10, Math.round(p.stl / p.g * 10) / 10, Math.round(p.blk / p.g * 10) / 10]);
   const cleanup = st.pending.filter(x => x[10] === -1).length;
   const abandoned = Object.values(st.tops || {}).filter(t => t && !t[3]).length;
   const through = ps.reduce((a, p) => (p.d > a ? p.d : a), "");

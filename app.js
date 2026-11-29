@@ -481,23 +481,24 @@ const TITLES = { ATL:[1958], BOS:[1957,1959,1960,1961,1962,1963,1964,1965,1966,1
 async function openTeam(id) {
   const t = state.teams && state.teams.find(x => x.id === +id); if (!t) return;
   state.activeTeam = t.id;
-  $("#team-grid").hidden = true;
-  const det = $("#team-detail"); det.hidden = false;
+  const det = $("#team-detail"); $("#team-modal").showModal();
   const r = hlRecords().get(norm(t.full_name)), ab = t.abbreviation, ti = TITLES[ab] || [];
   const card = (k, v, s) => `<div class="tm-info"><span class="tm-k">${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
-  det.innerHTML = `<div class="team-detail-head"><button class="back-button" id="team-back">← Toutes les équipes</button><div><p class="eyebrow">FRANCHISE NBA · ${(CONF[t.conference] || "").toUpperCase()}</p><h2>${dot(ab)} ${esc(t.full_name)}</h2></div></div>
+  det.innerHTML = `<div class="team-detail-head"><div><p class="eyebrow">FRANCHISE NBA · ${(CONF[t.conference] || "").toUpperCase()}</p><h2>${dot(ab)} ${esc(t.full_name)}</h2></div></div>
 <div class="tm-info-grid">${card("Bilan de la saison", r ? `${r.w} V – ${r.l} D` : "—", r ? `Série en cours : ${esc(r.streak)}` : "Bilan indisponible")}${card("Entraîneur", esc(COACH[ab] || "—"), "Head coach actuel")}${card(`Titres NBA${ti.length ? ` (${ti.length})` : ""}`, ti.length ? `🏆 ${ti.length}` : "Aucun", ti.length ? ti.map(y => `${y - 1}-${String(y).slice(2)}`).join(" · ") : "Jamais champion NBA")}</div>
 <h3 class="tm-h3">Effectif actuel</h3><div id="roster" class="loading">Chargement de l'effectif…</div>`;
   try {
-    const [raw, sl] = await Promise.all([fetchAll("players", { "team_ids[]": t.id }, 3), loadSeasonLeaders()]);
+    const [raw, sl, starters] = await Promise.all([fetchAll("players", { "team_ids[]": t.id }, 3), loadSeasonLeaders(), teamStarters(t)]);
     if (state.activeTeam !== t.id) return;
     const info = new Map(raw.map(p => [norm(fullName(p)), p]));
     const mine = ((sl && sl.roster) || []).filter(x => norm(x[1]) === norm(t.full_name) || norm(x[1]).endsWith(norm(t.name || "~")));
     let rows, note;
     if (mine.length >= 5) {
-      mine.sort((a, b) => b[2] - a[2] || b[3] - a[3]);
-      rows = mine.map(x => { const p = info.get(norm(x[0])) || {}; return `<tr><td>${esc(x[0])}${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
-      note = "Joueurs ayant disputé au moins un match avec l'équipe cette saison, triés par nombre de matchs. Moyennes par match.";
+      const isSt = x => starters.has(norm(x[0]));
+      mine.sort((a, b) => (isSt(b) - isSt(a)) || b[2] - a[2] || b[3] - a[3]);
+      const lastSt = mine.reduce((acc, x, i) => isSt(x) ? i : acc, -1);
+      rows = mine.map((x, i) => { const p = info.get(norm(x[0])) || {}; return `<tr class="${isSt(x) ? "starter" : ""}${i === lastSt && lastSt < mine.length - 1 ? " starter-last" : ""}"><td>${esc(x[0])}${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
+      note = (starters.size ? "Les cinq premiers joueurs forment le cinq majeur du dernier match. " : "") + "Joueurs ayant disputé au moins un match avec l'équipe cette saison. Moyennes par match.";
     } else {
       const y = currentSeason() - 12;
       const list = raw.filter(p => (p.first_name || p.last_name) && p.jersey_number && Number(p.draft_year) >= y).sort((a, b) => a.last_name.localeCompare(b.last_name));
@@ -506,6 +507,36 @@ async function openTeam(id) {
     }
     $("#roster").outerHTML = `<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Joueur</th><th>N°</th><th>Poste</th><th>Taille</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty-state">Effectif indisponible.</td></tr>'}</tbody></table></div></div><p class="section-subtitle">${note}</p>`;
   } catch (e) { if (state.activeTeam === t.id) $("#roster").textContent = "Effectif indisponible pour le moment."; }
+}
+
+/* ---------- Joueurs ---------- */
+state.plSort = { k: 3, dir: -1 }; state.plLimit = 100;
+const teamAbbr = full => { const t = state.teams && state.teams.find(x => norm(x.full_name) === norm(full || "")); return t ? t.abbreviation : (full || "—"); };
+async function showPlayers() {
+  const body = $("#player-body");
+  if (!state.sl || !state.sl.d) body.innerHTML = '<tr><td colspan="8" class="loading">Chargement des joueurs…</td></tr>';
+  try { if (!state.teams) await loadTeams(); } catch (e) {}
+  const d = await loadSeasonLeaders();
+  if (!d || !d.roster || !d.roster.length) { body.innerHTML = '<tr><td colspan="8" class="empty-state">Statistiques des joueurs en cours de calcul, reviens dans quelques instants.</td></tr>'; return; }
+  state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) }));
+  renderPlayers();
+}
+function renderPlayers() {
+  const rows = state.plRows || []; if (!rows.length) return;
+  const q = norm($("#player-search").value.trim()), { k, dir } = state.plSort;
+  let list = q ? rows.filter(x => norm(x.r[0]).includes(q) || norm(x.r[1]).includes(q) || norm(x.ab).includes(q)) : rows.slice();
+  list.sort((x, y) => { const a = k === 1 ? x.ab : x.r[k], b = k === 1 ? y.ab : y.r[k]; return (typeof a === "string" ? a.localeCompare(b) : a - b) * dir || y.r[3] - x.r[3]; });
+  const shown = list.slice(0, state.plLimit);
+  $("#player-body").innerHTML = shown.map(({ i, r, ab }) => `<tr class="pl-row" data-pl="${i}" tabindex="0"><td><b>${esc(r[0])}</b>${FRENCH.some(f => norm(f) === norm(r[0])) ? FLAG : ""}</td><td>${dot(ab)} ${esc(ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr>`).join("") + (list.length > shown.length ? `<tr><td colspan="8" class="more-cell"><button class="outline-button" id="pl-more">Afficher plus (${list.length - shown.length})</button></td></tr>` : "") || '<tr><td colspan="8" class="empty-state">Aucun joueur trouvé.</td></tr>';
+  const m = $("#pl-more"); if (m) m.onclick = () => { state.plLimit += 100; renderPlayers(); };
+  $("#player-note").textContent = `${rows.length} joueurs ayant disputé au moins un match cette saison. Moyennes par match. L'historique des saisons précédentes sera ajouté ensuite.`;
+}
+function openPlayer(i) {
+  const x = (state.plRows || []).find(p => p.i === i); if (!x) return; const r = x.r;
+  $("#player-title").innerHTML = esc(r[0]) + (FRENCH.some(f => norm(f) === norm(r[0])) ? FLAG : "");
+  $("#player-eyebrow").textContent = `${r[1] || ""}`.toUpperCase();
+  $("#player-body-modal").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CT</th></tr></thead><tbody><tr><td>2026-27</td><td>${dot(x.ab)} ${esc(x.ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr></tbody></table></div><p class="section-subtitle">Moyennes par match calculées à partir des feuilles de match officielles. Les saisons précédentes et les pourcentages de tirs seront ajoutés prochainement.</p>`;
+  $("#player-modal").showModal();
 }
 
 /* ---------- Statistiques ---------- */
@@ -686,9 +717,9 @@ async function showPlayoffs() {
 }
 
 /* ---------- Navigation, thème, rafraîchissement ---------- */
-const LOADERS = { calendar: () => showCalendar(), teams: () => showTeams(), stats: () => showLeaders(), standings: () => showStandings(), playoffs: () => showPlayoffs() };
-const ROUTES = { home: "/", calendar: "/calendrier", teams: "/equipes", stats: "/statistiques", standings: "/classement", playoffs: "/playoffs" };
-const PAGE_TITLE = { home: "La Team Basket — L'actu NBA, au quotidien", calendar: "Calendrier NBA — La Team Basket", teams: "Équipes NBA — La Team Basket", stats: "Statistiques NBA — La Team Basket", standings: "Classement NBA — La Team Basket", playoffs: "Playoffs NBA — La Team Basket" };
+const LOADERS = { calendar: () => showCalendar(), teams: () => showTeams(), players: () => showPlayers(), stats: () => showLeaders(), standings: () => showStandings(), playoffs: () => showPlayoffs() };
+const ROUTES = { home: "/", calendar: "/calendrier", teams: "/equipes", players: "/joueurs", stats: "/statistiques", standings: "/classement", playoffs: "/playoffs" };
+const PAGE_TITLE = { home: "La Team Basket — L'actu NBA, au quotidien", calendar: "Calendrier NBA — La Team Basket", teams: "Équipes NBA — La Team Basket", players: "Joueurs NBA : statistiques de la saison — La Team Basket", stats: "Statistiques NBA — La Team Basket", standings: "Classement NBA — La Team Basket", playoffs: "Playoffs NBA — La Team Basket" };
 const pageFromPath = p => Object.keys(ROUTES).find(k => ROUTES[k] === (p.length > 1 ? p.replace(/\/+$/, "") : p)) || "home";
 function navigate(page, opts = {}) {
   if (!ROUTES[page]) page = "home";
@@ -772,7 +803,15 @@ function init() {
   $("#calendar-body").addEventListener("click", e => { if (e.target.closest("[data-more]")) { state.calLimit += 60; renderCalendar(); return; } openFrom(e); });
   $("#team-search").oninput = () => { if (state.teams) renderTeams(); };
   $("#team-grid").addEventListener("click", e => { const c = e.target.closest("[data-team]"); if (c) openTeam(c.dataset.team); });
-  $("#team-detail").addEventListener("click", e => { if (e.target.id === "team-back") { $("#team-grid").hidden = false; $("#team-detail").hidden = true; state.activeTeam = null; } });
+  $("#team-close").onclick = () => $("#team-modal").close();
+  $("#team-modal").addEventListener("close", () => { state.activeTeam = null; });
+  $("#team-modal").addEventListener("click", e => { if (e.target.id === "team-modal") $("#team-modal").close(); });
+  $("#player-close").onclick = () => $("#player-modal").close();
+  $("#player-modal").addEventListener("click", e => { if (e.target.id === "player-modal") $("#player-modal").close(); });
+  $("#player-search").oninput = () => { state.plLimit = 100; renderPlayers(); };
+  $("#player-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = +th.dataset.k; state.plSort = { k, dir: state.plSort.k === k ? -state.plSort.dir : (k <= 1 ? 1 : -1) }; $$("#player-table th").forEach(x => x.classList.toggle("sorted", x === th)); renderPlayers(); });
+  $("#player-body").addEventListener("click", e => { const r = e.target.closest("[data-pl]"); if (r) openPlayer(+r.dataset.pl); });
+  $("#player-body").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-pl]"); if (r) openPlayer(+r.dataset.pl); } });
   $("#playoff-year").onchange = showPlayoffs;
   $("#home-conf").addEventListener("click", e => { const b = e.target.closest("button[data-conf]"); if (!b) return; homeConf = b.dataset.conf; $$("#home-conf button").forEach(x => x.classList.toggle("active", x === b)); showHomeStandings(); });
   $("#theme-toggle").onclick = () => { document.body.dataset.theme = document.body.dataset.theme === "dark" ? "light" : "dark"; localStorage.setItem("ltb-theme", document.body.dataset.theme); updateThemeButton(); };
