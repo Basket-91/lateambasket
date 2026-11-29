@@ -117,10 +117,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
     leaders[k] = ps.filter(p => p.g >= minG).map(p => ({ name: p.n, team: p.t, g: p.g, v: Math.round(p[k] / p.g * 10) / 10 })).sort((a, b) => b.v - a.v).slice(0, 5);
   }
   const french = ps.filter(p => FRENCH.includes(normName(p.n))).map(p => ({ name: p.n, team: p.t, g: p.g }));
+  const roster = ps.map(p => [p.n, p.t, p.g, Math.round(p.pts / p.g * 10) / 10, Math.round(p.reb / p.g * 10) / 10, Math.round(p.ast / p.g * 10) / 10]);
   const cleanup = st.pending.filter(x => x[10] === -1).length;
   const abandoned = Object.values(st.tops || {}).filter(t => t && !t[3]).length;
   const through = ps.reduce((a, p) => (p.d > a ? p.d : a), "");
-  const res = j({ season, status: "ok", gamesCounted: Object.keys(st.done).length, gamesTotal: st.total, minGames: minG, budgetUsed: st.budget.used, budgetMax: DAILY_BUDGET, leaders, french, through, abandoned, cleanup, start: st.start || null }, 200, "public, max-age=60");
+  const res = j({ season, status: "ok", gamesCounted: Object.keys(st.done).length, gamesTotal: st.total, minGames: minG, budgetUsed: st.budget.used, budgetMax: DAILY_BUDGET, leaders, french, roster, through, abandoned, cleanup, start: st.start || null }, 200, "public, max-age=60");
 
   // 2. Mise à jour en arrière-plan (le visiteur n'attend jamais les appels à Highlightly)
   const listStale = Date.now() - st.listedAt > LIST_EVERY, recentDue = Date.now() - (st.recentAt || 0) > RECENT_EVERY;

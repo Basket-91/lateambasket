@@ -475,23 +475,36 @@ async function teamStarters(t) {
   } catch (e) { /* cinq majeur indisponible : l'effectif s'affiche sans */ }
   return out;
 }
+const COACH = { ATL:"Quin Snyder", BOS:"Joe Mazzulla", BKN:"Jordi Fernández", CHA:"Charles Lee", CHI:"Tiago Splitter", CLE:"Kenny Atkinson", DAL:"Dusty May", DEN:"David Adelman", DET:"J. B. Bickerstaff", GSW:"Steve Kerr", HOU:"Ime Udoka", IND:"Rick Carlisle", LAC:"Tyronn Lue", LAL:"JJ Redick", MEM:"Tuomas Iisalo", MIA:"Erik Spoelstra", MIL:"Taylor Jenkins", MIN:"Chris Finch", NOP:"Jamahl Mosley", NYK:"Mike Brown", OKC:"Mark Daigneault", ORL:"Sean Sweeney", PHI:"Nick Nurse", PHX:"Jordan Ott", POR:"Micah Nori", SAC:"Doug Christie", SAS:"Mitch Johnson", TOR:"Darko Rajaković", UTA:"Will Hardy", WAS:"Brian Keefe" };
+// Années de fin de saison des titres NBA (inclut ceux de la franchise sous ses anciens noms : Hawks/St. Louis, Warriors/Philadelphie, Lakers/Minneapolis, Thunder/Seattle, Kings/Rochester, 76ers/Syracuse, Wizards/Bullets)
+const TITLES = { ATL:[1958], BOS:[1957,1959,1960,1961,1962,1963,1964,1965,1966,1968,1969,1974,1976,1981,1984,1986,2008,2024], CHI:[1991,1992,1993,1996,1997,1998], CLE:[2016], DAL:[2011], DEN:[2023], DET:[1989,1990,2004], GSW:[1947,1956,1975,2015,2017,2018,2022], HOU:[1994,1995], LAL:[1949,1950,1952,1953,1954,1972,1980,1982,1985,1987,1988,2000,2001,2002,2009,2010,2020], MIA:[2006,2012,2013], MIL:[1971,2021], NYK:[1970,1973,2026], OKC:[1979,2025], PHI:[1955,1967,1983], POR:[1977], SAC:[1951], SAS:[1999,2003,2005,2007,2014], TOR:[2019], WAS:[1978] };
 async function openTeam(id) {
   const t = state.teams && state.teams.find(x => x.id === +id); if (!t) return;
   state.activeTeam = t.id;
   $("#team-grid").hidden = true;
   const det = $("#team-detail"); det.hidden = false;
-  const r = hlRecords().get(norm(t.full_name));
-  det.innerHTML = `<div class="team-detail-head"><button class="back-button" id="team-back">← Toutes les équipes</button><div><p class="eyebrow">FRANCHISE NBA · ${(CONF[t.conference] || "").toUpperCase()}</p><h2>${esc(t.full_name)}</h2>${r ? `<p class="section-subtitle">Bilan : ${r.w} V – ${r.l} D · Série en cours : ${esc(r.streak)}</p>` : ""}</div></div><div id="roster" class="loading">Chargement de l'effectif…</div>`;
+  const r = hlRecords().get(norm(t.full_name)), ab = t.abbreviation, ti = TITLES[ab] || [];
+  const card = (k, v, s) => `<div class="tm-info"><span class="tm-k">${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  det.innerHTML = `<div class="team-detail-head"><button class="back-button" id="team-back">← Toutes les équipes</button><div><p class="eyebrow">FRANCHISE NBA · ${(CONF[t.conference] || "").toUpperCase()}</p><h2>${dot(ab)} ${esc(t.full_name)}</h2></div></div>
+<div class="tm-info-grid">${card("Bilan de la saison", r ? `${r.w} V – ${r.l} D` : "—", r ? `Série en cours : ${esc(r.streak)}` : "Bilan indisponible")}${card("Entraîneur", esc(COACH[ab] || "—"), "Head coach actuel")}${card(`Titres NBA${ti.length ? ` (${ti.length})` : ""}`, ti.length ? `🏆 ${ti.length}` : "Aucun", ti.length ? ti.map(y => `${y - 1}-${String(y).slice(2)}`).join(" · ") : "Jamais champion NBA")}</div>
+<h3 class="tm-h3">Effectif actuel</h3><div id="roster" class="loading">Chargement de l'effectif…</div>`;
   try {
-    const [raw, starters] = await Promise.all([fetchAll("players", { "team_ids[]": t.id }, 3), teamStarters(t)]);
+    const [raw, sl] = await Promise.all([fetchAll("players", { "team_ids[]": t.id }, 3), loadSeasonLeaders()]);
     if (state.activeTeam !== t.id) return;
-    const rank = p => { const c = String(p.position || "").charAt(0); return c === "G" ? 0 : c === "F" ? 1 : c === "C" ? 2 : 3; };
-    const hasData = p => !!(p.jersey_number || p.position || p.height);
-    const isSt = p => starters.has(norm(fullName(p)));
-    const players = raw.filter(p => p.first_name || p.last_name).sort((x, y) => (isSt(y) - isSt(x)) || (hasData(y) - hasData(x)) || (rank(x) - rank(y)) || x.last_name.localeCompare(y.last_name));
-    const lastSt = players.reduce((acc, p, i) => isSt(p) ? i : acc, -1);
-    const rows = players.map((p, i) => `<tr class="${isSt(p) ? "starter" : ""}${i === lastSt && lastSt < players.length - 1 ? " starter-last" : ""}"><td>${esc(fullName(p))}${p.country === "France" ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${esc(p.country || "—")}</td></tr>`).join("");
-    $("#roster").outerHTML = `<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Joueur</th><th>N°</th><th>Poste</th><th>Taille</th><th>Pays</th></tr></thead><tbody>${rows}</tbody></table></div></div><p class="section-subtitle">${starters.size ? "Les cinq premiers joueurs sont le cinq majeur du dernier match. " : ""}Moyennes par match (PTS, REB, PDS, INT, CTR) : bientôt disponibles.</p>`;
+    const info = new Map(raw.map(p => [norm(fullName(p)), p]));
+    const mine = ((sl && sl.roster) || []).filter(x => norm(x[1]) === norm(t.full_name) || norm(x[1]).endsWith(norm(t.name || "~")));
+    let rows, note;
+    if (mine.length >= 5) {
+      mine.sort((a, b) => b[2] - a[2] || b[3] - a[3]);
+      rows = mine.map(x => { const p = info.get(norm(x[0])) || {}; return `<tr><td>${esc(x[0])}${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
+      note = "Joueurs ayant disputé au moins un match avec l'équipe cette saison, triés par nombre de matchs. Moyennes par match.";
+    } else {
+      const y = currentSeason() - 12;
+      const list = raw.filter(p => (p.first_name || p.last_name) && p.jersey_number && Number(p.draft_year) >= y).sort((a, b) => a.last_name.localeCompare(b.last_name));
+      rows = list.map(p => `<tr><td>${esc(fullName(p))}${p.country === "France" ? FLAG : ""}</td><td>${esc(p.jersey_number)}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`).join("");
+      note = "Effectif provisoire : les statistiques de la saison sont en cours de calcul.";
+    }
+    $("#roster").outerHTML = `<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Joueur</th><th>N°</th><th>Poste</th><th>Taille</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty-state">Effectif indisponible.</td></tr>'}</tbody></table></div></div><p class="section-subtitle">${note}</p>`;
   } catch (e) { if (state.activeTeam === t.id) $("#roster").textContent = "Effectif indisponible pour le moment."; }
 }
 
