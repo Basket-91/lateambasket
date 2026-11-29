@@ -1,7 +1,7 @@
 // Relais Highlightly (feuilles de match, compositions, matchs par date).
 // La clé HIGHLIGHTLY_KEY reste secrète côté serveur.
 // Optionnel : un espace KV lié sous le nom STATS permet de conserver les feuilles
-// de match terminées pour toujours (une seule requête API par match, tous visiteurs confondus).
+// de match terminées (définitivement) (une seule requête API par match, tous visiteurs confondus).
 const BASE = "https://nba.highlightly.net/";
 const OK = /^(matches|box-score|standings|lineups|highlights|teams|players)(\/\d+(\/statistics)?)?$/;
 const PARAMS = new Set(["league", "date", "timezone", "limit", "offset", "season", "leagueType", "year", "abbreviation", "leagueName", "name"]);
@@ -33,6 +33,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const frozen = final && /^(box-score|lineups)\/\d+$/.test(p);
   const kv = env.STATS;
 
+  // Liste des matchs d'une journée passée (>= 3 jours) : figée en base, jamais redemandée
+  const dparam = url.searchParams.get("date") || "";
+  const old = p === "matches" && /^\d{4}-\d{2}-\d{2}$/.test(dparam) && Date.parse(dparam + "T00:00:00Z") < Date.now() - 3 * 864e5;
+  const mkey = "hl:matches:" + [dparam, url.searchParams.get("league"), url.searchParams.get("timezone")].join("|");
+  if (old && kv) {
+    const stored = await kv.get(mkey);
+    if (stored) return json(stored, 200, "public, max-age=86400");
+  }
+
   // 1. Stockage permanent (si KV configuré)
   if (frozen && kv) {
     const stored = await kv.get("hl:" + p);
@@ -53,9 +62,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   if (!upstream.ok) return json(body, upstream.status, "no-store");
 
+  if (old && kv) { try { const j = JSON.parse(body); if (Array.isArray(j.data) && j.data.length) waitUntil(kv.put(mkey, body)); } catch (e) {} }
   const keep = frozen && complete(p, body);
   const res = json(body, 200, `public, max-age=${ttlFor(p, keep)}`);
   waitUntil(cache.put(cacheKey, res.clone()));
-  if (keep && kv) waitUntil(kv.put("hl:" + p, body, { expirationTtl: 60 * 60 * 24 * 90 }));
+  if (keep && kv) waitUntil(kv.put("hl:" + p, body));
   return res;
 }

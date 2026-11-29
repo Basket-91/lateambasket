@@ -29,7 +29,7 @@ async function boxRaw(env, kv, id) {
   try { const c = await kv.get("hl:box-score/" + id); if (c) return { raw: JSON.parse(c), fetched: false }; } catch (e) {}
   const raw = await hl(env, "box-score/" + id);
   // On conserve les feuilles complètes (clé partagée avec le relais /api/hl) : plus jamais redemandées à Highlightly
-  if (Array.isArray(raw) && raw.length === 2 && raw.every(t => t.boxScores && t.boxScores.length)) { try { await kv.put("hl:box-score/" + id, JSON.stringify(raw), { expirationTtl: 60 * 60 * 24 * 365 }); } catch (e) {} }
+  if (Array.isArray(raw) && raw.length === 2 && raw.every(t => t.boxScores && t.boxScores.length)) { try { await kv.put("hl:box-score/" + id, JSON.stringify(raw)); } catch (e) {} }
   return { raw, fetched: true };
 }
 const pstat = (p, name) => { const s = (p.statistics || []).find(x => x.name === name); return s ? Number(s.value) || 0 : 0; };
