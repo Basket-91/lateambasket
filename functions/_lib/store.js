@@ -1,14 +1,14 @@
 // Accès aux articles : articles de départ (articles.js) + articles gérés dans /admin (KV "STATS", clés art:*)
 import { ARTICLES } from "./articles.js";
-const meta = a => ({ slug: a.slug, cat: a.cat, date: a.date, title: a.title, desc: a.desc, read: a.read, pub: a.pub !== false, del: !!a.del });
+const meta = a => ({ slug: a.slug, cat: a.cat, date: a.date, title: a.title, desc: a.desc, read: a.read, pub: a.pub !== false, del: !!a.del, ts: a.created || 0 });
 
 async function kvIndex(env) { try { return (env.STATS && await env.STATS.get("art:index", "json")) || []; } catch (e) { return []; } }
 
 // Liste (métadonnées) triée du plus récent au plus ancien. drafts=true : inclut brouillons (admin)
 export async function listArticles(env, drafts = false) {
   const map = new Map(ARTICLES.map(a => [a.slug, meta(a)]));
-  for (const m of await kvIndex(env)) map.set(m.slug, m);
-  return [...map.values()].filter(m => !m.del && (drafts || m.pub)).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+  for (const m of await kvIndex(env)) map.set(m.slug, { ...m, ts: m.ts || 1e13 }); // articles de l'admin sans horodatage : placés avant les articles de départ
+  return [...map.values()].filter(m => !m.del && (drafts || m.pub)).sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0) || a.slug.localeCompare(b.slug));
 }
 
 export async function getArticle(env, slug) {
@@ -20,7 +20,8 @@ export async function getArticle(env, slug) {
 }
 
 export async function saveArticle(env, a) {
-  const kv = env.STATS;
+  const kv = env.STATS, old = await kv.get("art:" + a.slug, "json");
+  a.created = (old && old.created) || a.created || Date.now(); // pour classer les articles du même jour : le plus récent d'abord
   await kv.put("art:" + a.slug, JSON.stringify(a));
   const idx = await kvIndex(env);
   const next = idx.filter(m => m.slug !== a.slug); next.push(meta(a));
