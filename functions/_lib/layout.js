@@ -55,7 +55,7 @@ ${TICKER}
 <button class="theme-toggle" id="theme-toggle" aria-label="Changer de thème"><span class="theme-icon">☼</span><span class="theme-label">Mode clair</span></button>
 <button class="mobile-menu" id="mobile-menu" aria-label="Ouvrir le menu">☰</button>
 </header>
-<main class="container"><div class="demo-notice"><span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée. Les articles de la rubrique actualités sont des exemples.</div>${body}</main>
+<main class="container"><div class="demo-notice"><span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée.</div>${body}</main>
 ${footer()}
 ${MODAL}
 <script src="/site.js" defer></script><script src="/app.js" defer></script><script src="/consent.js" defer></script>
@@ -64,7 +64,7 @@ ${MODAL}
 
 export function footer() {
   return `<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/" aria-label="${SITE.name}"><img class="brand-logo brand-logo-dark" src="/logo-dark.svg" alt=""><img class="brand-logo brand-logo-light" src="/logo-light.svg" alt="" aria-hidden="true"></a><p>Le média indépendant des passionnés NBA.</p></div>
-<nav class="footer-links" aria-label="Liens légaux"><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a><button type="button" class="link-button" data-cookie-settings>Gérer mes cookies</button></nav>
+<nav class="footer-links" aria-label="Liens légaux"><a href="/actu">Actualités</a><a href="/programme-tv">Programme TV</a><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a><button type="button" class="link-button" data-cookie-settings>Gérer mes cookies</button></nav>
 <div class="legal-box"><h3>Non-affiliation</h3><p>« ${SITE.name} » est un média indépendant. Ce site n'est ni affilié, ni associé, ni autorisé, ni approuvé par la National Basketball Association (NBA), ses franchises ou ses joueurs. Les noms d'équipes, de joueurs et marques cités restent la propriété de leurs détenteurs respectifs et sont mentionnés dans un cadre purement éditorial et informatif.</p></div>
 <div class="footer-bottom"><span>© <span id="year">${new Date().getFullYear()}</span> ${SITE.name} · Média indépendant</span><span>Fait pour les fans, avec passion 🏀</span></div></div></footer>`;
 }

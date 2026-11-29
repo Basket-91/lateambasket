@@ -310,7 +310,10 @@ function showTop() {
   const top = [...state.nightStats].filter(playedMin).sort((a, b) => b.pts - a.pts).slice(0, 4);
   el.innerHTML = top.map((r, i) => { const g = findGame(r.game && r.game.id); return `<div class="top-item" data-game="${r.game ? r.game.id : ""}"><span class="top-rank">0${i + 1}</span><div><h3>${esc(fullName(r.player))}</h3><p>${g ? esc(g.away) + " · " + esc(g.home) : esc(r.team.abbreviation)}</p></div><b class="top-pts">${r.pts} PTS</b></div>`; }).join("") || '<div class="empty-state">Aucune donnée.</div>';
 }
-function showNews() { $("#news-grid").innerHTML = news.map((n, i) => `<article class="news-card" tabindex="0" data-news="${i}"><div class="news-art">${["NBA", "FOCUS", "24/7"][i]}</div><div class="news-copy"><small>${n[0]}</small><h3>${n[1]}</h3><p>${n[2]}</p></div></article>`).join(""); }
+async function showNews() {
+  const box = $("#news-grid");
+  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art">${["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
+}
 
 /* ---------- Feuille de match ---------- */
 function sortRows(players, starters) {
@@ -775,7 +778,7 @@ function initTheme() { const saved = localStorage.getItem("ltb-theme"); if (save
 function updateThemeButton() { const light = document.body.dataset.theme === "light"; $(".theme-icon").textContent = light ? "☾" : "☼"; $(".theme-label").textContent = light ? "Mode sombre" : "Mode clair"; $("#theme-toggle").setAttribute("aria-label", light ? "Passer en mode sombre" : "Passer en mode clair"); }
 function setNotice(ok) {
   const n = $(".demo-notice"); if (!n) return;
-  n.innerHTML = ok ? `<span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée.${state.noStats ? " Statistiques individuelles momentanément indisponibles." : ""} Les articles de la rubrique actualités sont des exemples.` : "<span>HORS LIGNE</span> Les données NBA sont momentanément indisponibles. Réessaie dans quelques instants.";
+  n.innerHTML = ok ? `<span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée.${state.noStats ? " Statistiques individuelles momentanément indisponibles." : ""}` : "<span>HORS LIGNE</span> Les données NBA sont momentanément indisponibles. Réessaie dans quelques instants.";
 }
 function setHeadline() {
   const el = $("#page-home .section-heading .eyebrow");
@@ -863,7 +866,6 @@ function init() {
   $("#series-body").addEventListener("click", openFrom);
   $("#bracket").addEventListener("click", e => { const c = e.target.closest("[data-series]"); if (c) openSeries(c.dataset.series); });
   window.addEventListener("resize", () => { clearTimeout(state.fitT); state.fitT = setTimeout(fitBracket, 120); });
-  $("#all-news").onclick = () => alert("La rubrique actualités sera enrichie lors de la prochaine étape.");
-  $("#news-grid").addEventListener("click", e => { if (e.target.closest("[data-news]")) alert("Article de démonstration : le système de publication sera ajouté ultérieurement."); });
+  $("#all-news").onclick = () => { location.href = "/actu"; };
 }
 document.addEventListener("DOMContentLoaded", init);

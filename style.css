@@ -380,3 +380,7 @@ table.career .pts-col{font-weight:800;color:var(--orange)}table.career tr.career
 .pl-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:12px}
 .pl-stat{padding:14px;border-radius:12px;border:1px solid var(--line);text-align:center}.pl-stat b{display:block;font-size:1.4rem;color:var(--orange)}.pl-stat span{font-size:.75rem;color:var(--muted)}
 .head-tools .search-control{min-width:280px}
+.news-card{text-decoration:none;color:inherit;display:block}
+.article h1{margin:6px 0 8px}.article-body{padding:26px;line-height:1.75;max-width:820px;font-size:1.05rem}
+.article-body h2{margin:26px 0 8px;font-size:1.25rem}.article-body a{color:var(--orange,#ff7a1a)}.article-body ul{padding-left:22px}.article-body li{margin:5px 0}
+.article-sources{font-size:.92rem}
