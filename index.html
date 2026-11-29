@@ -78,8 +78,9 @@
     </section>
 
     <section class="page" id="page-players">
-      <div class="page-heading"><div><p class="eyebrow">SAISON 2026-27</p><h1>Les joueurs</h1><p class="section-subtitle">Les moyennes de chaque joueur NBA, mises à jour après chaque match. Clique sur un nom pour sa fiche.</p></div><input id="player-search" class="search-control" type="search" placeholder="Rechercher un joueur ou une équipe…" aria-label="Rechercher un joueur"></div>
-      <div class="panel table-panel"><div class="table-wrap"><table class="sortable" id="player-table"><thead><tr><th data-k="0">Joueur</th><th data-k="1">Équipe</th><th data-k="2">MJ</th><th data-k="3" class="sorted">PTS</th><th data-k="4">REB</th><th data-k="5">PD</th><th data-k="6">INT</th><th data-k="7">CT</th></tr></thead><tbody id="player-body"></tbody></table></div></div>
+      <div class="page-heading"><div><p class="eyebrow">SAISON 2026-27</p><h1>Les joueurs</h1><p class="section-subtitle">Les moyennes de chaque joueur NBA, mises à jour après chaque match. Clique sur un nom pour sa fiche.</p></div><div class="head-tools"><div class="seg" id="pl-mode"><button data-m="season" class="active">Saison 2026-27</button><button data-m="hof">Hall of Fame</button></div><input id="player-search" class="search-control" type="search" placeholder="Rechercher un joueur ou une équipe…" aria-label="Rechercher un joueur"></div></div>
+      <div class="panel table-panel" id="pl-season"><div class="table-wrap"><table class="sortable" id="player-table"><thead><tr><th data-k="0">Joueur</th><th data-k="1">Équipe</th><th data-k="2">MJ</th><th data-k="3" class="sorted">PTS</th><th data-k="4">REB</th><th data-k="5">PD</th><th data-k="6">INT</th><th data-k="7">CT</th></tr></thead><tbody id="player-body"></tbody></table></div></div>
+      <div class="panel table-panel" id="pl-hof" hidden><div class="table-wrap"><table class="sortable" id="hof-table"><thead><tr><th data-k="n">Joueur</th><th>Carrière</th><th>Équipes</th><th data-k="g">MJ</th><th data-k="pts" class="sorted">PTS</th><th data-k="reb">REB</th><th data-k="ast">PD</th><th data-k="t">Titres</th><th data-k="hof">Intronisé</th></tr></thead><tbody id="hof-body"></tbody></table></div></div>
       <p class="section-subtitle" id="player-note"></p>
     </section>
 
@@ -106,7 +107,7 @@
   <dialog id="series-modal" class="match-modal"><div class="modal-head"><div><p class="eyebrow">SÉRIE ÉLIMINATOIRE</p><h2 id="series-title">Série</h2></div><button class="modal-close" id="series-close" aria-label="Fermer">×</button></div><p class="modal-note" id="series-note"></p><div id="series-body" class="ser-list"></div></dialog>
   <dialog id="match-modal" class="match-modal"><div class="modal-head"><div><p class="eyebrow">FEUILLE DE MATCH</p><h2 id="modal-title">Boxscore</h2></div><button class="modal-close" id="modal-close" aria-label="Fermer">×</button></div><p class="modal-note"></p><div class="table-wrap"><table><thead><tr><th>Joueur</th><th>MIN</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CTR</th></tr></thead><tbody id="boxscore-body"></tbody></table></div></dialog>
   <dialog id="team-modal" class="match-modal team-modal"><button class="modal-close" id="team-close" aria-label="Fermer">×</button><div id="team-detail"></div></dialog>
-  <dialog id="player-modal" class="match-modal"><div class="modal-head"><div><p class="eyebrow" id="player-eyebrow">FICHE JOUEUR</p><h2 id="player-title"></h2></div><button class="modal-close" id="player-close" aria-label="Fermer">×</button></div><div id="player-body-modal"></div></dialog>
+  <dialog id="player-modal" class="match-modal player-modal"><div class="modal-head"><div><p class="eyebrow" id="player-eyebrow">FICHE JOUEUR</p><h2 id="player-title"></h2></div><button class="modal-close" id="player-close" aria-label="Fermer">×</button></div><div id="player-body-modal"></div></dialog>
   <script src="/app.js"></script>
   <script src="/consent.js" defer></script>
 </body>

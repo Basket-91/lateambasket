@@ -510,7 +510,7 @@ async function openTeam(id) {
 }
 
 /* ---------- Joueurs ---------- */
-state.plSort = { k: 3, dir: -1 }; state.plLimit = 100;
+state.plSort = { k: 3, dir: -1 }; state.plLimit = 100; state.plToken = 0;
 const teamAbbr = full => { const t = state.teams && state.teams.find(x => norm(x.full_name) === norm(full || "")); return t ? t.abbreviation : (full || "—"); };
 async function showPlayers() {
   const body = $("#player-body");
@@ -529,13 +529,52 @@ function renderPlayers() {
   const shown = list.slice(0, state.plLimit);
   $("#player-body").innerHTML = shown.map(({ i, r, ab }) => `<tr class="pl-row" data-pl="${i}" tabindex="0"><td><b>${esc(r[0])}</b>${FRENCH.some(f => norm(f) === norm(r[0])) ? FLAG : ""}</td><td>${dot(ab)} ${esc(ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr>`).join("") + (list.length > shown.length ? `<tr><td colspan="8" class="more-cell"><button class="outline-button" id="pl-more">Afficher plus (${list.length - shown.length})</button></td></tr>` : "") || '<tr><td colspan="8" class="empty-state">Aucun joueur trouvé.</td></tr>';
   const m = $("#pl-more"); if (m) m.onclick = () => { state.plLimit += 100; renderPlayers(); };
-  $("#player-note").textContent = `${rows.length} joueurs ayant disputé au moins un match cette saison. Moyennes par match. L'historique des saisons précédentes sera ajouté ensuite.`;
+  $("#player-note").textContent = `${rows.length} joueur${rows.length > 1 ? "s" : ""} ayant disputé au moins un match cette saison. Moyennes par match. L'historique des saisons précédentes sera ajouté ensuite.`;
 }
-function openPlayer(i) {
-  const x = (state.plRows || []).find(p => p.i === i); if (!x) return; const r = x.r;
+const seasonLbl = s => `${s - 1}-${String(s).slice(2)}`;
+const f1 = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+const pc = (m, a) => a > 0 ? f1(m / a * 100) : "—";
+function careerRow(lbl, tm, r) {
+  const g = r.g || 1, av = v => f1(v / g);
+  return `<tr><td>${lbl}</td><td>${tm}</td><td>${r.g}</td><td>${av(r.min)}</td><td>${pc(r.fgm, r.fga)}</td><td>${pc(r.tpm, r.tpa)}</td><td>${pc(r.ftm, r.fta)}</td><td>${av(r.or)}</td><td>${av(r.dr)}</td><td>${av(r.tr)}</td><td>${av(r.ast)}</td><td>${av(r.pf)}</td><td>${av(r.stl)}</td><td>${av(r.tov)}</td><td>${av(r.blk)}</td><td class="pts-col">${av(r.pts)}</td></tr>`;
+}
+const CAREER_HEAD = '<thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>Min</th><th>Tirs %</th><th>3 pts %</th><th>LF %</th><th>Off</th><th>Déf</th><th>Tot</th><th>PD</th><th>Fte</th><th>Int</th><th>BP</th><th>CT</th><th>PTS</th></tr></thead>';
+async function openPlayer(i) {
+  const x = (state.plRows || []).find(p => p.i === i); if (!x) return; const r = x.r, token = ++state.plToken;
   $("#player-title").innerHTML = esc(r[0]) + (FRENCH.some(f => norm(f) === norm(r[0])) ? FLAG : "");
   $("#player-eyebrow").textContent = `${r[1] || ""}`.toUpperCase();
-  $("#player-body-modal").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CT</th></tr></thead><tbody><tr><td>2026-27</td><td>${dot(x.ab)} ${esc(x.ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr></tbody></table></div><p class="section-subtitle">Moyennes par match calculées à partir des feuilles de match officielles. Les saisons précédentes et les pourcentages de tirs seront ajoutés prochainement.</p>`;
+  const quick = `<div class="table-wrap"><table>${CAREER_HEAD.replace(/<th>Tirs %.*?<th>Tot<\/th>/, "<th>—</th>")}</table></div>`;
+  $("#player-body-modal").innerHTML = '<div class="loading">Chargement des statistiques…</div>';
+  $("#player-modal").showModal();
+  let d = null, err = "";
+  try { const res = await fetch("/api/player?name=" + encodeURIComponent(r[0])); d = await res.json(); if (!res.ok) { err = d.error || "api"; d = null; } } catch (e) { err = "api"; }
+  if (token !== state.plToken) return;
+  if (d && d.seasons && d.seasons.length) {
+    const tot = d.seasons.reduce((a, s) => { for (const k of ["g", "min", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "or", "dr", "tr", "ast", "tov", "pf", "stl", "blk", "pts"]) a[k] = (a[k] || 0) + s[k]; return a; }, {});
+    const rows = d.seasons.map(s => careerRow(seasonLbl(s.s), s.tm.map(t => dot(t) + " " + esc(t)).join(" / "), s)).join("");
+    $("#player-body-modal").innerHTML = `<div class="table-wrap"><table class="career">${CAREER_HEAD}<tbody>${rows}${careerRow("<b>Total</b>", "", tot).replace("<tr>", '<tr class="career-total">')}</tbody></table></div><p class="section-subtitle">Moyennes par match en saison régulière, depuis 2021-22 (données Highlightly)${d.stale ? " · données enregistrées, actualisation momentanément indisponible" : ""}. Les fiches sont enregistrées sur le site et rafraîchies une fois par semaine.</p>`;
+  } else {
+    const msg = err === "quota" ? "L'historique de ce joueur n'a pas encore été enregistré et le quota du jour est atteint : réessaie demain." : "Historique indisponible pour le moment.";
+    $("#player-body-modal").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CT</th></tr></thead><tbody><tr><td>2026-27</td><td>${dot(x.ab)} ${esc(x.ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr></tbody></table></div><p class="section-subtitle">${msg}</p>`;
+  }
+}
+/* Hall of Fame : moyennes de carrière (saison régulière), figées */
+async function showHof() {
+  if (!state.hof) { try { const r = await fetch("/hof.json"); state.hof = await r.json(); } catch (e) { state.hof = []; } }
+  renderHof();
+}
+state.hofSort = { k: "pts", dir: -1 };
+function renderHof() {
+  const q = norm($("#player-search").value.trim()), { k, dir } = state.hofSort;
+  const list = (state.hof || []).filter(p => !q || norm(p.n).includes(q) || norm(p.tm).includes(q));
+  list.sort((a, b) => (typeof a[k] === "string" ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir || b.pts - a.pts);
+  $("#hof-body").innerHTML = list.map(p => `<tr class="pl-row" data-hof="${esc(p.n)}" tabindex="0"><td><b>${esc(p.n)}</b></td><td>${esc(p.y)}</td><td class="muted">${esc(p.tm)}</td><td>${p.g}</td><td><b>${p.pts.toFixed(1)}</b></td><td>${p.reb.toFixed(1)}</td><td>${p.ast.toFixed(1)}</td><td>${p.t ? "🏆 " + p.t : "—"}</td><td>${p.hof}</td></tr>`).join("") || '<tr><td colspan="9" class="empty-state">Aucun joueur trouvé.</td></tr>';
+  $("#player-note").textContent = "Moyennes de carrière en saison régulière, figées (joueurs retraités). Statistiques de référence : NBA.com et Basketball-Reference.";
+}
+function openHof(name) {
+  const p = (state.hof || []).find(x => x.n === name); if (!p) return;
+  $("#player-title").textContent = p.n; $("#player-eyebrow").textContent = `HALL OF FAME · ${p.hof}`;
+  $("#player-body-modal").innerHTML = `<div class="pl-stats"><div class="pl-stat"><b>${p.pts.toFixed(1)}</b><span>Points</span></div><div class="pl-stat"><b>${p.reb.toFixed(1)}</b><span>Rebonds</span></div><div class="pl-stat"><b>${p.ast.toFixed(1)}</b><span>Passes</span></div><div class="pl-stat"><b>${p.g}</b><span>Matchs</span></div><div class="pl-stat"><b>${p.t || 0}</b><span>Titres NBA</span></div></div><p class="section-subtitle">${esc(p.y)} · ${esc(p.tm)} · Intronisé au Hall of Fame en ${p.hof}. Moyennes de carrière en saison régulière.</p>`;
   $("#player-modal").showModal();
 }
 
@@ -808,7 +847,10 @@ function init() {
   $("#team-modal").addEventListener("click", e => { if (e.target.id === "team-modal") $("#team-modal").close(); });
   $("#player-close").onclick = () => $("#player-modal").close();
   $("#player-modal").addEventListener("click", e => { if (e.target.id === "player-modal") $("#player-modal").close(); });
-  $("#player-search").oninput = () => { state.plLimit = 100; renderPlayers(); };
+  $("#player-search").oninput = () => { state.plLimit = 100; state.plMode === "hof" ? renderHof() : renderPlayers(); };
+  $("#pl-mode").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; state.plMode = b.dataset.m; $$("#pl-mode button").forEach(x => x.classList.toggle("active", x === b)); $("#pl-season").hidden = state.plMode === "hof"; $("#pl-hof").hidden = state.plMode !== "hof"; state.plMode === "hof" ? showHof() : renderPlayers(); });
+  $("#hof-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; state.hofSort = { k, dir: state.hofSort.k === k ? -state.hofSort.dir : (k === "n" ? 1 : -1) }; $$("#hof-table th").forEach(x => x.classList.toggle("sorted", x === th)); renderHof(); });
+  $("#hof-body").addEventListener("click", e => { const r = e.target.closest("[data-hof]"); if (r) openHof(r.dataset.hof); });
   $("#player-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = +th.dataset.k; state.plSort = { k, dir: state.plSort.k === k ? -state.plSort.dir : (k <= 1 ? 1 : -1) }; $$("#player-table th").forEach(x => x.classList.toggle("sorted", x === th)); renderPlayers(); });
   $("#player-body").addEventListener("click", e => { const r = e.target.closest("[data-pl]"); if (r) openPlayer(+r.dataset.pl); });
   $("#player-body").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-pl]"); if (r) openPlayer(+r.dataset.pl); } });
