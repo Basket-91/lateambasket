@@ -1,15 +1,19 @@
 import { page, html, esc, SITE } from "../_lib/layout.js";
-import { bySlug, sorted } from "../_lib/articles.js";
+import { md } from "../_lib/md.js";
+import { getArticle, listArticles } from "../_lib/store.js";
 const fmt = d => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
-export async function onRequestGet({ params }) {
-  const a = bySlug(params.slug);
+export async function onRequestGet({ params, env }) {
+  const a = await getArticle(env, params.slug);
   if (!a) return html(page({ title: "Article introuvable", description: "Cet article n'existe pas.", path: "/actu", robots: "noindex", body: '<section class="page active"><div class="panel"><p class="empty-state">Article introuvable. <a href="/actu" class="text-button">Toutes les actus →</a></p></div></section>' }), 404, "no-store");
-  const more = sorted().filter(x => x.slug !== a.slug).slice(0, 3);
-  const ld = { "@context": "https://schema.org", "@type": "NewsArticle", headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.date, inLanguage: "fr-FR", mainEntityOfPage: SITE.domain + "/actu/" + a.slug, author: { "@type": "Organization", name: SITE.name }, publisher: { "@type": "Organization", name: SITE.name } };
+  const more = (await listArticles(env)).filter(x => x.slug !== a.slug).slice(0, 3);
+  const draft = a.pub === false;
+  const ld = { "@context": "https://schema.org", "@type": "NewsArticle", headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: "fr-FR", mainEntityOfPage: SITE.domain + "/actu/" + a.slug, author: { "@type": "Organization", name: SITE.name }, publisher: { "@type": "Organization", name: SITE.name } };
+  const src = (a.sources || []).filter(s => /^https?:\/\//.test(s[1]));
   const body = `<article class="page active article">
 <nav class="crumbs" aria-label="Fil d'Ariane"><a href="/">Accueil</a> › <a href="/actu">Actualités</a> › <span>${esc(a.cat)}</span></nav>
-<p class="eyebrow">${esc(a.cat)} · ${fmt(a.date)} · ${a.read} min de lecture</p><h1>${esc(a.title)}</h1><p class="section-subtitle">${esc(a.desc)}</p>
-<div class="panel article-body">${a.body}${a.sources.length ? `<h2>Sources</h2><ul class="article-sources">${a.sources.map(([t, u]) => `<li><a href="${esc(u)}" rel="noopener nofollow" target="_blank">${esc(t)}</a></li>`).join("")}</ul>` : ""}</div>
+${draft ? '<div class="demo-notice"><span>BROUILLON</span> Cet article n\'est pas publié.</div>' : ""}
+<p class="eyebrow">${esc(a.cat)} · ${fmt(a.date)} · ${a.read || 1} min de lecture</p><h1>${esc(a.title)}</h1><p class="section-subtitle">${esc(a.desc)}</p>
+<div class="panel article-body">${md(a.body)}${src.length ? `<h2>Sources</h2><ul class="article-sources">${src.map(([t, u]) => `<li><a href="${esc(u)}" rel="noopener nofollow" target="_blank">${esc(t)}</a></li>`).join("")}</ul>` : ""}</div>
 <h2 class="pl-h2">À lire aussi</h2><div class="news-grid">${more.map(x => `<a class="news-card" href="/actu/${esc(x.slug)}"><div class="news-copy"><small>${esc(x.cat)}</small><h3>${esc(x.title)}</h3></div></a>`).join("")}</div></article>`;
-  return html(page({ title: a.title, description: a.desc, path: "/actu/" + a.slug, body, active: "/", extraHead: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` }), 200, "public, max-age=900");
+  return html(page({ title: a.title, description: a.desc, path: "/actu/" + a.slug, body, active: "/", robots: draft ? "noindex" : undefined, extraHead: draft ? "" : `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` }), 200, "public, max-age=120");
 }

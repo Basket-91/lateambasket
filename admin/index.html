@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Administration — La Team Basket</title>
+<style>
+:root{--bg:#0a0f1a;--card:#121a2b;--line:#26324a;--text:#eef2fb;--muted:#93a0bb;--orange:#ff6a1a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 80px}h1{margin:0 0 4px}a{color:var(--orange)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+input,textarea,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1424;color:var(--text);font:inherit}
+textarea{min-height:320px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.6}
+button{padding:10px 18px;border-radius:999px;border:1px solid var(--orange);background:transparent;color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+button.primary{background:var(--orange);color:#111}button.danger{border-color:#e5484d;color:#ff8a8d}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 180px}.row .btn{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.tag.pub{color:#4ade80;border-color:#2c6a47}
+.msg{padding:10px 14px;border-radius:10px;margin:10px 0}.msg.ok{background:#12301f;color:#86efac}.msg.err{background:#3a1519;color:#fca5a5}
+.help{font-size:14px;color:var(--muted);line-height:1.6}.help code{background:#0c1424;padding:1px 6px;border-radius:6px;color:#ffb37a}
+#preview{background:#0c1424;border-radius:12px;padding:18px;line-height:1.75}#preview h2{margin:22px 0 6px}#preview a{color:var(--orange)}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Administration</h1><p class="help"><a href="/">← Retour au site</a> · <a href="/actu">Voir les actualités</a></p>
+<div id="msg"></div>
+
+<section id="login" class="card"><label for="pw">Mot de passe</label><div class="row"><input id="pw" type="password" autocomplete="current-password"><button class="primary btn" id="go">Entrer</button></div></section>
+
+<section id="list" hidden>
+  <div class="row"><h2 style="margin:6px 0">Articles</h2><button class="primary btn" id="new">+ Nouvel article</button></div>
+  <div class="card"><table><thead><tr><th>Titre</th><th>Date</th><th>État</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+
+<section id="editor" hidden>
+  <div class="row"><h2 style="margin:6px 0" id="etitle">Nouvel article</h2><button class="btn" id="back">← Liste</button></div>
+  <div class="card">
+    <label>Titre</label><input id="f-title" maxlength="160">
+    <div class="grid2"><div><label>Catégorie</label><input id="f-cat" placeholder="ANALYSE, GUIDE, RETOUR SUR…" maxlength="24"></div><div><label>Date</label><input id="f-date" type="date"></div></div>
+    <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
+    <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
+    <label>Texte de l'article</label><textarea id="f-body"></textarea>
+    <p class="help">Écriture simple : <code>## Titre de section</code> · <code>**gras**</code> · <code>*italique*</code> · <code>- liste</code> (une ligne par puce) · <code>[texte du lien](https://…)</code> · laisse une ligne vide entre deux paragraphes.</p>
+    <label>Sources <span style="text-transform:none;font-weight:400">(une par ligne : Titre | https://adresse)</span></label><textarea id="f-src" style="min-height:80px;font-family:inherit"></textarea>
+    <label>Publication</label><select id="f-pub"><option value="1">Publié</option><option value="0">Brouillon (invisible)</option></select>
+    <div class="row" style="margin-top:16px"><button class="btn" id="prev">Aperçu</button><button class="primary btn" id="save">Enregistrer</button><button class="danger btn" id="del" hidden>Supprimer</button></div>
+  </div>
+  <div id="preview" hidden></div>
+</section>
+</main>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)}, pw=""; try{pw=sessionStorage.getItem("ltb-admin")||""}catch(e){}
+var editing=null;
+function say(t,ok){$("#msg").innerHTML=t?'<div class="msg '+(ok?"ok":"err")+'">'+t+'</div>':""; if(t)window.scrollTo(0,0)}
+async function api(o){var r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json","x-admin-password":pw},body:JSON.stringify(o)});var d={};try{d=await r.json()}catch(e){} if(!r.ok)throw new Error(d.error||("Erreur "+r.status));return d}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function show(w){["login","list","editor"].forEach(function(i){$("#"+i).hidden=i!==w})}
+async function load(){
+  try{var d=await api({action:"list"}); try{sessionStorage.setItem("ltb-admin",pw)}catch(e){}
+    $("#rows").innerHTML=d.articles.map(function(a){return '<tr><td><b>'+esc(a.title)+'</b><br><span class="help">/actu/'+esc(a.slug)+'</span></td><td>'+esc(a.date)+'</td><td><span class="tag '+(a.pub?"pub":"")+'">'+(a.pub?"Publié":"Brouillon")+'</span></td><td><button class="btn" data-e="'+esc(a.slug)+'">Modifier</button></td></tr>'}).join("")||'<tr><td colspan="4" class="help">Aucun article.</td></tr>';
+    show("list");say("");
+  }catch(e){show("login");say(e.message)}
+}
+function fill(a){editing=a&&a.slug||null;$("#etitle").textContent=a?"Modifier l'article":"Nouvel article";
+  $("#f-title").value=a?a.title:"";$("#f-cat").value=a?a.cat:"";$("#f-date").value=a?a.date:new Date().toISOString().slice(0,10);
+  $("#f-slug").value=a?a.slug:"";$("#f-slug").disabled=!!a;$("#f-desc").value=a?a.desc:"";$("#f-body").value=a?a.body:"";
+  $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";
+  $("#del").hidden=!a;$("#preview").hidden=true;show("editor");window.scrollTo(0,0)}
+$("#go").onclick=function(){pw=$("#pw").value;load()};$("#pw").onkeydown=function(e){if(e.key==="Enter")$("#go").click()};
+$("#new").onclick=function(){fill(null)};$("#back").onclick=load;
+$("#rows").onclick=async function(e){var s=e.target.getAttribute&&e.target.getAttribute("data-e");if(!s)return;try{var d=await api({action:"get",slug:s});fill(d.article)}catch(x){say(x.message)}};
+$("#prev").onclick=async function(){try{var d=await api({action:"preview",body:$("#f-body").value});$("#preview").innerHTML="<h1>"+esc($("#f-title").value)+"</h1>"+d.html;$("#preview").hidden=false;$("#preview").scrollIntoView({behavior:"smooth"})}catch(x){say(x.message)}};
+$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,pub:$("#f-pub").value==="1"}});await load();say('Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
+$("#del").onclick=async function(){if(!editing||!confirm("Supprimer définitivement cet article ?"))return;try{await api({action:"delete",slug:editing});await load();say("Article supprimé.",true)}catch(x){say(x.message)}};
+if(pw)load();
+})();
+</script></body></html>
