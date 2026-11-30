@@ -269,7 +269,7 @@ function bestScorer(g) {
 }
 function gameCard(g) {
   const scored = g.final || g.live, b = broadcastFor(g), recs = hlRecords();
-  const stat = g.final ? '<span class="tc-state final">Final</span>' : g.live ? '<span class="tc-state live">In progress</span>' : `<span class="tc-state up">${esc(fmtDay(g.when))}</span>`;
+  const stat = g.final ? '<span class="tc-state final">Final</span>' : g.live ? '<span class="tc-state live">EN DIRECT</span>' : `<span class="tc-state up">${esc(fmtDay(g.when))}</span>`;
   const time = g.hasTime ? `<span class="tc-time">${esc(fmtTime(g.when))}</span>` : "";
   const rec = id => { const r = recs.get(norm(id)); return r ? `${r.w}-${r.l}` : ""; };
   const row = (ab, sc, lose, full) => `<div class="tc-row${lose ? " lose" : ""}">${dot(ab)}<b>${esc(ab)}</b>${scored ? `<span class="sc">${sc ?? "—"}</span>` : `<span class="rec">${rec(full)}</span>`}</div>`;
@@ -347,7 +347,7 @@ function boxSummary(g, m, c) {
 async function openGame(id) {
   const g = findGame(id); if (!g) return;
   const note = $("#match-modal .modal-note"), wrap = $("#match-modal .table-wrap"), token = ++state.modalToken;
-  $("#modal-title").textContent = `${g.final ? "Final" : g.live ? "In progress" : "À venir"} · ${g.away} – ${g.home} · ${fmtLong(g.date)}`;
+  $("#modal-title").textContent = `${g.final ? "Final" : g.live ? "En direct" : "À venir"} · ${g.away} – ${g.home} · ${fmtLong(g.date)}`;
   wrap.innerHTML = ""; note.textContent = "Chargement de la feuille de match…";
   $("#match-modal").showModal();
   if (!g.final && !g.live) { note.textContent = "Match à venir : la feuille de match sera disponible après la rencontre."; return; }
