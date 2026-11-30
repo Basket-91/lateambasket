@@ -542,6 +542,25 @@ function careerRow(lbl, tm, r) {
   return `<tr><td>${lbl}</td><td>${tm}</td><td>${r.g}</td><td>${av(r.min)}</td><td>${pc(r.fgm, r.fga)}</td><td>${pc(r.tpm, r.tpa)}</td><td>${pc(r.ftm, r.fta)}</td><td>${av(r.or)}</td><td>${av(r.dr)}</td><td>${av(r.tr)}</td><td>${av(r.ast)}</td><td>${av(r.pf)}</td><td>${av(r.stl)}</td><td>${av(r.tov)}</td><td>${av(r.blk)}</td><td class="pts-col">${av(r.pts)}</td></tr>`;
 }
 const CAREER_HEAD = '<thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>Min</th><th>Tirs %</th><th>3 pts %</th><th>LF %</th><th>Off</th><th>Déf</th><th>Tot</th><th>PD</th><th>Fte</th><th>Int</th><th>BP</th><th>CT</th><th>PTS</th></tr></thead>';
+const lbKg = w => w ? Math.round(Number(w) * 0.4536) + " kg" : "—";
+async function playerBio(name) {
+  try {
+    const parts = name.trim().split(/\s+/), last = parts.slice(1).join(" ") || parts[0];
+    const d = await nba("players", { search: last, per_page: 25 });
+    return (d.data || []).find(p => norm(fullName(p)) === norm(name)) || null;
+  } catch (e) { return null; }
+}
+function playerCard(r, ab, bio, seasons) {
+  const g = r[2];
+  const fr = FRENCH.some(f => norm(f) === norm(r[0]));
+  const sub = [r[1], bio && posFr(bio.position) !== "—" ? posFr(bio.position) : "", bio && bio.country ? (bio.country === "France" ? "France" : bio.country) : ""].filter(Boolean).map(esc).join(" · ");
+  const b = (l, v) => `<li><span>${l}</span>${esc(v)}</li>`;
+  const head = `<div class="pl-head panel"><div class="team-monogram pl-num">${bio && bio.jersey_number ? "#" + esc(bio.jersey_number) : esc(ab || "")}</div><div><h3 class="pl-name">${esc(r[0])}${fr ? FLAG : ""}</h3><p class="section-subtitle">${sub}</p><ul class="pl-bio">${bio ? b("Taille", heightFr(bio.height)) + b("Poids", lbKg(bio.weight)) : ""}${b("Matchs joués", g)}</ul></div></div>`;
+  const t = (v, l) => `<div class="pl-stat"><b>${v}</b><span>${l}</span></div>`;
+  const pct = v => v == null ? "—" : f1(v) + " %";
+  const tiles = [t(r[3], "Points"), t(r[4], "Rebonds"), t(r[5], "Passes"), t(r[6], "Interceptions"), t(r[7], "Contres"), ...(r[8] != null ? [t(r[8], "Minutes"), t(pct(r[9]), "Tirs"), t(pct(r[10]), "3 points"), t(pct(r[11]), "Lancers francs")] : [])].join("");
+  return head + `<h3 class="pl-h2">Moyennes de la saison 2026-27</h3><div class="pl-stats">${tiles}</div>${r[8] == null ? '<p class="section-subtitle">Minutes et pourcentages de tirs en cours de calcul.</p>' : ""}`;
+}
 async function openPlayer(i) {
   const x = (state.plRows || []).find(p => p.i === i); if (!x) return; const r = x.r, token = ++state.plToken;
   $("#player-title").innerHTML = esc(r[0]) + (FRENCH.some(f => norm(f) === norm(r[0])) ? FLAG : "");
@@ -550,12 +569,14 @@ async function openPlayer(i) {
   $("#player-body-modal").innerHTML = '<div class="loading">Chargement des statistiques…</div>';
   $("#player-modal").showModal();
   let d = null, err = "";
+  const bioP = playerBio(r[0]);
   try { const res = await fetch("/api/player?name=" + encodeURIComponent(r[0])); d = await res.json(); if (!res.ok) { err = d.error || "api"; d = null; } } catch (e) { err = "api"; }
+  const bio = await bioP;
   if (token !== state.plToken) return;
   if (d && d.seasons && d.seasons.length) {
     const tot = d.seasons.reduce((a, s) => { for (const k of ["g", "min", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "or", "dr", "tr", "ast", "tov", "pf", "stl", "blk", "pts"]) a[k] = (a[k] || 0) + s[k]; return a; }, {});
     const rows = d.seasons.map(s => careerRow(seasonLbl(s.s), s.tm.map(t => dot(t) + " " + esc(t)).join(" / "), s)).join("");
-    $("#player-body-modal").innerHTML = `<div class="table-wrap"><table class="career">${CAREER_HEAD}<tbody>${rows}${careerRow("<b>Total</b>", "", tot).replace("<tr>", '<tr class="career-total">')}</tbody></table></div><p class="section-subtitle">Moyennes par match en saison régulière, depuis 2021-22 (données Highlightly)${d.stale ? " · données enregistrées, actualisation momentanément indisponible" : ""}. Les fiches sont enregistrées sur le site et rafraîchies une fois par semaine.</p>`;
+    $("#player-body-modal").innerHTML = playerCard(r, x.ab, bio, d.seasons) + `<h3 class="pl-h2">Détail par saison</h3><div class="table-wrap"><table class="career">${CAREER_HEAD}<tbody>${rows}${careerRow("<b>Total</b>", "", tot).replace("<tr>", '<tr class="career-total">')}</tbody></table></div><p class="section-subtitle">Moyennes par match en saison régulière, depuis 2021-22 (données Highlightly)${d.stale ? " · données enregistrées, actualisation momentanément indisponible" : ""}. Les fiches sont enregistrées sur le site et rafraîchies une fois par semaine.</p>`;
   } else {
     const msg = err === "quota" ? "L'historique de ce joueur n'a pas encore été enregistré et le quota du jour est atteint : réessaie demain." : "Historique indisponible pour le moment.";
     $("#player-body-modal").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CT</th></tr></thead><tbody><tr><td>2026-27</td><td>${dot(x.ab)} ${esc(x.ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr></tbody></table></div><p class="section-subtitle">${msg}</p>`;

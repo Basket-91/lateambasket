@@ -12,7 +12,8 @@ const MIN_RATIO = 0.7;             // comme sur nba.com : un joueur est classé 
 
 // Premier jour de la saison régulière (date ET). Tout match antérieur est de la présaison et n'entre pas dans les moyennes (nba.com l'exclut aussi).
 const SEASON_START = { 2027: "2026-10-20" };
-const STAT = { min: "Total Minutes Played", pts: "Total Points Scored", reb: "Total Rebounds", ast: "Total Assists", stl: "Total Steals", blk: "Total Blocks" };
+const STAT = { min: "Total Minutes Played", pts: "Total Points Scored", reb: "Total Rebounds", ast: "Total Assists", stl: "Total Steals", blk: "Total Blocks", fgm: "Successful Field Goals", fga: "Total Field Goals", tpm: "Successful 3PT Field Goals", tpa: "Total 3PT Field Goals", ftm: "Successful Free Throws", fta: "Total Free Throws" };
+const EXT = ["min", "fgm", "fga", "tpm", "tpa", "ftm", "fta"]; // cumuls supplémentaires (minutes, tirs) : mn, fgm… + gx = matchs inclus
 const j = (o, status = 200, cc = "no-store") => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": cc } });
 const FRENCH = ["victor wembanyama","zaccharie risacher","alex sarr","rudy gobert","bilal coulibaly","guerschon yabusele","nicolas batum","ousmane dieng","tidjane salaun","pacome dadiet","noa essengue","joan beringer","hugo besson","mohamed diawara","rayan rupert","killian hayes","theo maledon","sidy cissoko","moussa diabate","vincent poirier","frank ntilikina","evan fournier"];
 const normName = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -44,7 +45,8 @@ function revive(st) {
 function addBox(st, raw, m) {
   const sign = m[10] === -1 ? -1 : 1; // -1 : on retire un match (présaison comptée par erreur)
   if (!Array.isArray(raw) || raw.length !== 2 || !raw.every(t => t.boxScores && t.boxScores.length)) return false;
-  if (m[8] != null && m[9] != null) { // contrôle : la somme des points des joueurs doit égaler le score final de chaque équipe
+  const ext = !!m[11]; // mise à jour des cumuls minutes/tirs seulement (feuille déjà comptée dans les moyennes)
+  if (!ext && m[8] != null && m[9] != null) { // contrôle : la somme des points des joueurs doit égaler le score final de chaque équipe
     const tot = t => (t.boxScores || []).reduce((a, p) => a + pstat(p, STAT.pts), 0);
     const h = raw.find(t => t.team && t.team.id === m[2]), v = raw.find(t => t.team && t.team.id === m[4]);
     if (h && v && (tot(h) !== m[8] || tot(v) !== m[9])) return false;
@@ -62,15 +64,17 @@ function addBox(st, raw, m) {
         continue;
       }
       if (!best || pts > best.pts) best = { name: p.player.name || "", pts, team: name };
+      if (ext) { const e = st.players[normName(p.player.name || p.player.id)]; if (e) { e.gx = (e.gx || 0) + 1; for (const k of EXT) e[k === "min" ? "mn" : k] = (e[k === "min" ? "mn" : k] || 0) + pstat(p, STAT[k]); } continue; }
       if (m[7]) continue; // feuille déjà comptée dans les moyennes : on ne recalcule que le meilleur marqueur
       const pk = normName(p.player.name || p.player.id);
       const rec = st.players[pk] || (st.players[pk] = { n: p.player.name, t: name, d: "", g: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0 });
       rec.g++;
       for (const k of ["pts", "reb", "ast", "stl", "blk"]) rec[k] += pstat(p, STAT[k]);
+      rec.gx = (rec.gx || 0) + 1; for (const k of EXT) rec[k === "min" ? "mn" : k] = (rec[k === "min" ? "mn" : k] || 0) + pstat(p, STAT[k]);
       if (m[1] >= rec.d) { rec.d = m[1]; rec.t = name; }
     }
   }
-  if (best && sign > 0) st.tops[m[0]] = [m[1], m[3], m[5], best.name, best.pts, best.team];
+  if (best && sign > 0 && !ext) st.tops[m[0]] = [m[1], m[3], m[5], best.name, best.pts, best.team];
   return played > 0;
 }
 
@@ -92,6 +96,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   if (st.v < 3) { revive(st); st.v = 3; waitUntil(kv.put(key, JSON.stringify(st))); }
   if (st.v < 4) { st.cleaned = 0; st.v = 4; waitUntil(kv.put(key, JSON.stringify(st))); }
+  if (st.v < 5) { // nouveaux cumuls (minutes, % aux tirs) : on repasse les feuilles déjà comptées, lues dans KV uniquement (aucune requête Highlightly)
+    const queued = new Set(st.pending.map(x => String(x[0])));
+    for (const id of Object.keys(st.done)) { const t = st.tops[id]; if (t && t[0] >= (st.start || "") && !queued.has(String(id))) st.pending.push([+id, t[0], 0, t[1], 0, t[2], 0, 0, null, null, 0, 1]); }
+    st.v = 5; waitUntil(kv.put(key, JSON.stringify(st)));
+  }
   const today = new Date().toISOString().slice(0, 10);
   if (st.budget.day !== today) st.budget = { day: today, used: 0 };
 
@@ -118,7 +127,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     leaders[k] = ps.filter(p => p.g >= minG).map(p => ({ name: p.n, team: p.t, g: p.g, v: Math.round(p[k] / p.g * 10) / 10 })).sort((a, b) => b.v - a.v).slice(0, 5);
   }
   const french = ps.filter(p => FRENCH.includes(normName(p.n))).map(p => ({ name: p.n, team: p.t, g: p.g }));
-  const roster = ps.map(p => [p.n, p.t, p.g, Math.round(p.pts / p.g * 10) / 10, Math.round(p.reb / p.g * 10) / 10, Math.round(p.ast / p.g * 10) / 10, Math.round(p.stl / p.g * 10) / 10, Math.round(p.blk / p.g * 10) / 10]);
+  const roster = ps.map(p => [p.n, p.t, p.g, Math.round(p.pts / p.g * 10) / 10, Math.round(p.reb / p.g * 10) / 10, Math.round(p.ast / p.g * 10) / 10, Math.round(p.stl / p.g * 10) / 10, Math.round(p.blk / p.g * 10) / 10, p.gx ? Math.round(p.mn / p.gx * 10) / 10 : null, p.fga ? Math.round(p.fgm / p.fga * 1000) / 10 : null, p.tpa ? Math.round(p.tpm / p.tpa * 1000) / 10 : null, p.fta ? Math.round(p.ftm / p.fta * 1000) / 10 : null, p.gx || 0]);
   const cleanup = st.pending.filter(x => x[10] === -1).length;
   const abandoned = Object.values(st.tops || {}).filter(t => t && !t[3]).length;
   const through = ps.reduce((a, p) => (p.d > a ? p.d : a), "");
@@ -205,7 +214,7 @@ async function update(env, kv, key, season, st, listStale, recentDue) {
         if (list.length < 100) break;
         off += 100;
       }
-      st.total = Object.keys(st.done).length + st.pending.filter(m => !m[7] && m[10] !== -1).length;
+      st.total = Object.keys(st.done).length + st.pending.filter(m => !m[7] && m[10] !== -1 && !m[11]).length;
       st.listedAt = Date.now(); changed = true;
     }
     // feuilles de match à traiter (les plus récentes d'abord : le calendrier du mois en cours se remplit en premier)
@@ -214,9 +223,9 @@ async function update(env, kv, key, season, st, listStale, recentDue) {
     // 0. Feuilles déjà figées en KV : on les additionne sans consommer de quota Highlightly (jusqu'à STORED_BATCH par passage)
     const pre = st.pending.filter(m => m[10] !== -1).slice(0, STORED_BATCH);
     const stored = await Promise.all(pre.map(m => kv.get("hl:box-score/" + m[0]).then(c => (c ? JSON.parse(c) : null)).catch(() => null)));
-    pre.forEach((m, i) => { if (stored[i] && addBox(st, stored[i], m)) { st.done[m[0]] = 1; doneNow.add(m[0]); } });
+    pre.forEach((m, i) => { if (stored[i] && addBox(st, stored[i], m)) { if (!m[11]) st.done[m[0]] = 1; doneNow.add(m[0]); } else if (m[11]) doneNow.add(m[0]); }); // ligne « cumuls » sans feuille en KV : abandonnée (pas de requête payante)
     if (doneNow.size) { st.pending = st.pending.filter(m => !doneNow.has(m[0])); changed = true; }
-    const batch = st.pending.slice(0, Math.max(0, Math.min(BATCH, DAILY_BUDGET - st.budget.used)));
+    const batch = st.pending.filter(m => !m[11]).slice(0, Math.max(0, Math.min(BATCH, DAILY_BUDGET - st.budget.used)));
     let stop = false;
     for (let i = 0; i < batch.length && !stop; i += 5) {
       const chunk = batch.slice(i, i + 5);
