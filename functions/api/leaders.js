@@ -7,6 +7,7 @@ const BATCH = 20;                  // feuilles traitées par mise à jour (reste
 const DAILY_BUDGET = 70;           // requêtes Highlightly max par jour pour ce calcul (quota gratuit : 100/jour ; monte-le avec un plan payant)
 const LIST_EVERY = 24 * 36e5;      // relistage complet de la saison (auto-réparation) une fois par jour
 const RECENT_EVERY = 10 * 60 * 1000; // détection des matchs qui viennent de se terminer (via BallDontLie, gratuit)
+const STORED_BATCH = 25;           // feuilles déjà en KV traitées par passage (sans requête Highlightly)
 const MIN_RATIO = 0.7;             // comme sur nba.com : un joueur est classé s'il a joué au moins 70 % des matchs
 
 // Premier jour de la saison régulière (date ET). Tout match antérieur est de la présaison et n'entre pas dans les moyennes (nba.com l'exclut aussi).
@@ -209,8 +210,13 @@ async function update(env, kv, key, season, st, listStale, recentDue) {
     }
     // feuilles de match à traiter (les plus récentes d'abord : le calendrier du mois en cours se remplit en premier)
     st.pending.sort((a, b) => ((b[10] === -1) - (a[10] === -1)) || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
-    const batch = st.pending.slice(0, Math.max(0, Math.min(BATCH, DAILY_BUDGET - st.budget.used)));
     const doneNow = new Set();
+    // 0. Feuilles déjà figées en KV : on les additionne sans consommer de quota Highlightly (jusqu'à STORED_BATCH par passage)
+    const pre = st.pending.filter(m => m[10] !== -1).slice(0, STORED_BATCH);
+    const stored = await Promise.all(pre.map(m => kv.get("hl:box-score/" + m[0]).then(c => (c ? JSON.parse(c) : null)).catch(() => null)));
+    pre.forEach((m, i) => { if (stored[i] && addBox(st, stored[i], m)) { st.done[m[0]] = 1; doneNow.add(m[0]); } });
+    if (doneNow.size) { st.pending = st.pending.filter(m => !doneNow.has(m[0])); changed = true; }
+    const batch = st.pending.slice(0, Math.max(0, Math.min(BATCH, DAILY_BUDGET - st.budget.used)));
     let stop = false;
     for (let i = 0; i < batch.length && !stop; i += 5) {
       const chunk = batch.slice(i, i + 5);
