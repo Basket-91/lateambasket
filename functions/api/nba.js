@@ -20,7 +20,7 @@ function policy(path, p) {
   if (p.has("seasons[]")) return { swr: 3600 };
   return null;
 }
-const J = (body, cc) => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": cc } });
+const J = (body, cc, tag = "") => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": cc, "X-Ltb-Store": tag } }); // X-Ltb-Store : diagnostic (onglet Réseau)
 const valid = text => { try { return Array.isArray(JSON.parse(text).data); } catch (e) { return false; } };
 const fetchUp = (env, target) => fetch(target, { headers: { Authorization: env.BALLDONTLIE_KEY } });
 
@@ -43,21 +43,23 @@ export async function onRequestGet({ request, env, waitUntil }) {
           if (r.ok) { const text = await r.text(); if (valid(text)) await kv.put(key, JSON.stringify({ t: Date.now(), body: text })); }
         })());
       }
-      return J(rec.body, "public, max-age=60");
+      return J(rec.body, "public, max-age=60", pol.final ? "hit-final" : "hit");
     }
     const r = await fetchUp(env, target);
     if (!r.ok) return new Response(r.body, { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     const text = await r.text();
-    if (valid(text)) waitUntil(kv.put(key, JSON.stringify({ t: Date.now(), body: text })));
-    return J(text, "public, max-age=60");
+    let tag = "miss-invalid";
+    if (valid(text)) { try { await kv.put(key, JSON.stringify({ t: Date.now(), body: text })); tag = "miss-saved"; } catch (e) { tag = "miss-WRITE-FAILED"; } }
+    return J(text, "public, max-age=60", tag);
   }
 
   // Cache court partagé (scores du jour)
   const cache = caches.default, cacheKey = new Request(url.toString());
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
+  const why = !kv ? "no-kv-binding" : !pol ? "no-policy" : "key-too-long";
   const upstream = await fetchUp(env, target);
-  const res = new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": "application/json", "Cache-Control": upstream.ok ? "public, max-age=300" : "no-store" } });
+  const res = new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": "application/json", "Cache-Control": upstream.ok ? "public, max-age=300" : "no-store", "X-Ltb-Store": "edge-" + why } });
   if (upstream.ok) waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 }

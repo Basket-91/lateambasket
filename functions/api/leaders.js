@@ -7,7 +7,7 @@ const BATCH = 20;                  // feuilles traitées par mise à jour (reste
 const DAILY_BUDGET = 70;           // requêtes Highlightly max par jour pour ce calcul (quota gratuit : 100/jour ; monte-le avec un plan payant)
 const LIST_EVERY = 24 * 36e5;      // relistage complet de la saison (auto-réparation) une fois par jour
 const RECENT_EVERY = 10 * 60 * 1000; // détection des matchs qui viennent de se terminer (via BallDontLie, gratuit)
-const STORED_BATCH = 25;           // feuilles déjà en KV traitées par passage (sans requête Highlightly)
+const STORED_BATCH = 40;           // feuilles déjà en KV traitées par passage (sans requête Highlightly)
 const MIN_RATIO = 0.7;             // comme sur nba.com : un joueur est classé s'il a joué au moins 70 % des matchs
 
 // Premier jour de la saison régulière (date ET). Tout match antérieur est de la présaison et n'entre pas dans les moyennes (nba.com l'exclut aussi).
@@ -135,7 +135,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   // 2. Mise à jour en arrière-plan (le visiteur n'attend jamais les appels à Highlightly)
   const listStale = Date.now() - st.listedAt > LIST_EVERY, recentDue = Date.now() - (st.recentAt || 0) > RECENT_EVERY;
-  const needsWork = env.HIGHLIGHTLY_KEY && st.budget.used < DAILY_BUDGET && (listStale || recentDue || st.pending.length > 0 || !st.cleaned);
+  const needsWork = env.HIGHLIGHTLY_KEY && ((st.budget.used < DAILY_BUDGET && (listStale || recentDue || st.pending.length > 0 || !st.cleaned)) || st.pending.length > 0); // les feuilles déjà en KV se traitent même quota Highlightly épuisé
   if (needsWork && !(await kv.get("lock:" + season))) {
     await kv.put("lock:" + season, "1", { expirationTtl: 60 });
     waitUntil(update(env, kv, key, season, st, listStale, recentDue));
