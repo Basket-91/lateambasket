@@ -4,9 +4,10 @@ export const SITE = {
   name: "La Team Basket",
   domain: "https://lateambasket.com",
   email: "contact@lateambasket.com",           // À VÉRIFIER : crée cette adresse chez OVH (ou remplace-la)
-  editor: "[À COMPLÉTER : ton nom ou pseudo d'éditeur]",
-  editorAddress: "[À COMPLÉTER : adresse postale, ou coordonnées de l'hébergeur si tu restes anonyme]",
-  updated: "28 novembre 2026",
+  editor: "un particulier (éditeur non professionnel)",
+  editorAddress: "conformément à l'article 6-III-2 de la loi n° 2004-575 du 21 juin 2004 (LCEN), l'identité de l'éditeur a été communiquée à l'hébergeur et est tenue à la disposition de l'autorité judiciaire.",
+  updated: "3 décembre 2026",
+  ads: false,                                   // true le jour où la publicité est activée (voir aussi ADS_ENABLED dans consent.js)
 };
 // Tant que true : les fiches joueurs d'exemple ne sont PAS indexées par Google (données fictives).
 export const SAMPLE_MODE = true;
@@ -64,7 +65,7 @@ ${MODAL}
 
 export function footer() {
   return `<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="/" aria-label="${SITE.name}"><img class="brand-logo brand-logo-dark" src="/logo-dark.svg" alt=""><img class="brand-logo brand-logo-light" src="/logo-light.svg" alt="" aria-hidden="true"></a><p>Le média indépendant des passionnés NBA.</p></div>
-<nav class="footer-links" aria-label="Liens légaux"><a href="/actu">Actualités</a><a href="/programme-tv">Programme TV</a><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a><button type="button" class="link-button" data-cookie-settings>Gérer mes cookies</button></nav>
+<nav class="footer-links" aria-label="Liens légaux"><a href="/actu">Actualités</a><a href="/programme-tv">Programme TV</a><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/cookies">Cookies</a><a href="/contact">Contact</a><button type="button" class="link-button" data-cookie-settings${SITE.ads ? "" : " hidden"}>Gérer mes cookies</button></nav>
 <div class="legal-box"><h3>Non-affiliation</h3><p>« ${SITE.name} » est un média indépendant. Ce site n'est ni affilié, ni associé, ni autorisé, ni approuvé par la National Basketball Association (NBA), ses franchises ou ses joueurs. Les noms d'équipes, de joueurs et marques cités restent la propriété de leurs détenteurs respectifs et sont mentionnés dans un cadre purement éditorial et informatif.</p></div>
 <div class="footer-bottom"><span>© <span id="year">${new Date().getFullYear()}</span> ${SITE.name} · Média indépendant</span><span>Fait pour les fans, avec passion 🏀</span></div></div></footer>`;
 }

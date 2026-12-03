@@ -1,6 +1,9 @@
 // Bannière de consentement aux cookies (CNIL) : refuser aussi simple qu'accepter, choix conservé 6 mois.
 // ⚠️ Solution provisoire : pour diffuser AdSense dans l'EEE, Google exige une CMP certifiée (ex. Funding Choices, gratuit dans AdSense).
 (function () {
+  var ADS_ENABLED = false; // false : aucune publicité, aucun traceur -> pas de bannière. Passer à true le jour où AdSense est activé (et mettre SITE.ads = true dans layout.js).
+  if (!ADS_ENABLED) return;
+  document.querySelectorAll("[data-cookie-settings]").forEach(function (b) { b.hidden = false; });
   var KEY = "ltb-consent", MONTHS = 6, ADS_CLIENT = ""; // ex. "ca-pub-XXXXXXXXXXXXXXXX" une fois le compte AdSense validé
   function read() { try { var v = JSON.parse(localStorage.getItem(KEY)); if (v && v.exp > Date.now()) return v; } catch (e) {} return null; }
   function save(ads) { try { localStorage.setItem(KEY, JSON.stringify({ ads: !!ads, exp: Date.now() + MONTHS * 30 * 864e5 })); } catch (e) {} apply(); }

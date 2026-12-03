@@ -105,7 +105,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (st.budget.day !== today) st.budget = { day: today, used: 0 };
 
   const dbg = new URL(request.url).searchParams.get("debug");
-  if (dbg && env.HIGHLIGHTLY_KEY) { // diagnostic : matchs comptés pour un joueur (ex. /api/leaders?debug=doncic), à comparer avec nba.com
+  if (dbg && env.HIGHLIGHTLY_KEY && env.ADMIN_PASSWORD && new URL(request.url).searchParams.get("key") === env.ADMIN_PASSWORD) { // réservé à l'admin : /api/leaders?debug=doncic&key=MOT_DE_PASSE // diagnostic : matchs comptés pour un joueur (ex. /api/leaders?debug=doncic), à comparer avec nba.com
     const q = normName(dbg), lines = []; let calls = 0;
     const rec0 = Object.entries(st.players).find(([k]) => k.includes(q)), team0 = rec0 ? rec0[1].t : "";
     const ids = Object.entries(st.tops).filter(([id, t]) => st.done[id] && (!team0 || t[1] === team0 || t[2] === team0)).sort((a, b) => (a[1][0] < b[1][0] ? -1 : 1)); // seulement les matchs de son équipe
