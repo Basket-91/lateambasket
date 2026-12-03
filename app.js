@@ -794,12 +794,14 @@ function navigate(page, opts = {}) {
   window.scrollTo({ top: 0, behavior: opts.push === false ? "auto" : "smooth" });
   $(".main-nav").classList.remove("open");
   if (LOADERS[page]) LOADERS[page]();
+  const act = document.querySelector(".nav-link.active"); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function initTheme() { const saved = localStorage.getItem("ltb-theme"); if (saved === "light") document.body.dataset.theme = "light"; updateThemeButton(); }
 function updateThemeButton() { const light = document.body.dataset.theme === "light"; $(".theme-icon").textContent = light ? "☾" : "☼"; $(".theme-label").textContent = light ? "Mode sombre" : "Mode clair"; $("#theme-toggle").setAttribute("aria-label", light ? "Passer en mode sombre" : "Passer en mode clair"); }
 function setNotice(ok) {
   const n = $(".demo-notice"); if (!n) return;
-  n.innerHTML = ok ? `<span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée.${state.noStats ? " Statistiques individuelles momentanément indisponibles." : ""}` : "<span>HORS LIGNE</span> Les données NBA sont momentanément indisponibles. Réessaie dans quelques instants.";
+  n.classList.toggle("show", !ok || !!state.noStats); // affiché seulement en cas de problème
+  n.innerHTML = !ok ? "<span>HORS LIGNE</span> Les données NBA sont momentanément indisponibles. Réessaie dans quelques instants." : state.noStats ? "<span>INFO</span> Statistiques individuelles momentanément indisponibles." : "";
 }
 function setHeadline() {
   const el = $("#page-home .section-heading .eyebrow");
@@ -836,6 +838,7 @@ function initSsr() {
   $("#ticker-prev").onclick = () => $("#ticker-track").scrollBy({ left: -480, behavior: "smooth" });
   $("#ticker-next").onclick = () => $("#ticker-track").scrollBy({ left: 480, behavior: "smooth" });
   $("#modal-close").onclick = () => $("#match-modal").close();
+  document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { const a = document.activeElement; if (a && a.classList && a.classList.contains("tcard")) a.blur(); })); // pas de cadre bleu sur le bandeau après la fermeture
   const label = () => { const c = Math.max(0, state.countdown); $("#refresh-label").textContent = `Actualisation dans ${String(Math.floor(c / 60)).padStart(2, "0")}:${String(c % 60).padStart(2, "0")}`; };
   const load = async () => { state.countdown = 300; label(); try { if (!TV.loaded) await loadDiffusions(); await loadWindow(); showTicker(); } catch (e) { $("#ticker-track").innerHTML = '<div class="empty-state">Scores indisponibles pour le moment.</div>'; } };
   $("#refresh-btn").onclick = () => { $("#refresh-label").textContent = "Actualisation…"; load(); };

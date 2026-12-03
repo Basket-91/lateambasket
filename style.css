@@ -392,3 +392,26 @@ table.career .pts-col{font-weight:800;color:var(--orange)}table.career tr.career
 .pl-name{margin:0;font-size:1.6rem;display:flex;align-items:center;gap:8px}.pl-bio li{font-size:.95rem}.pl-bio li span{margin-bottom:2px}.player-modal .pl-h2{margin:20px 0 10px}
 
 .link-button[hidden]{display:none}
+
+/* ---------- maj37 : centrage, pied de page, menu mobile, colonnes figées ---------- */
+.demo-notice{display:none}.demo-notice.show{display:block}
+.page.legal{max-width:860px;margin-left:auto;margin-right:auto}.legal-text{max-width:none}
+.footer-brand{text-align:center}.footer-brand .brand{justify-content:center;justify-self:center}.footer-links{justify-content:center}
+.tcard:focus,.tcard:focus-visible,.ticker-track:focus{outline:none}
+/* 1re colonne figée dans les tableaux défilants (nom du joueur toujours visible) */
+.table-wrap{--stk:var(--card)}.match-modal .table-wrap{--stk:var(--bg)}.table-panel .table-wrap{--stk:var(--card)}
+.table-wrap table th:first-child,.table-wrap table td:first-child{position:sticky;left:0;z-index:2;background:var(--stk);box-shadow:1px 0 0 var(--line)}
+.table-wrap table th:first-child{z-index:3}
+table.box tr.box-total td:first-child{background:var(--card2)}
+@media(max-width:1120px){
+  .site-header{grid-template-columns:1fr auto}.mobile-menu{display:none}
+  .main-nav,.main-nav.open{display:flex;grid-column:1/-1;order:5;flex-direction:row;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-radius:999px;max-width:100%;width:100%}
+  .main-nav::-webkit-scrollbar{display:none}.nav-link{flex:none}
+}
+@media(max-width:600px){
+  .ticker-shell{padding:8px 12px 10px}.ticker-top{margin-bottom:6px}.ticker-tab{padding:6px 10px;font-size:12.5px}.ticker-status{font-size:11.5px}
+  .ticker-arrow{display:none}.ticker-track{min-height:0;gap:8px}
+  .tcard{flex-basis:178px;padding:8px 10px 7px;gap:5px;border-radius:12px}
+  .tc-row{font-size:14px;gap:7px}.tc-row .sc{font-size:16px}.tc-head{font-size:11px;min-height:18px}.tc-foot{font-size:11.5px;padding-top:5px;min-height:22px}
+  .table-wrap table th,.table-wrap table td{padding-left:10px;padding-right:10px}
+}

@@ -56,7 +56,7 @@ ${TICKER}
 <button class="theme-toggle" id="theme-toggle" aria-label="Changer de thème"><span class="theme-icon">☼</span><span class="theme-label">Mode clair</span></button>
 <button class="mobile-menu" id="mobile-menu" aria-label="Ouvrir le menu">☰</button>
 </header>
-<main class="container"><div class="demo-notice"><span>BÊTA</span> Scores, calendrier et classement via BallDontLie, feuilles de match via Highlightly. Diffuseurs : programmation française vérifiée.</div>${body}</main>
+<main class="container">${body}</main>
 ${footer()}
 ${MODAL}
 <script src="/site.js" defer></script><script src="/app.js" defer></script><script src="/consent.js" defer></script>
