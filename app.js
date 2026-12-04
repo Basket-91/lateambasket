@@ -344,6 +344,16 @@ function boxSummary(g, m, c) {
   const side = (ab, full, sc, won) => `<span class="bx-side${won ? " won" : ""}">${dot(ab)}${esc(full)} <b>${sc ?? "—"}</b></span>`;
   return `<div class="bx-sum"><div class="bx-vs">${side(g.away, m.awayTeam.displayName || g.away, g.a, g.a > g.h)}<span class="bx-v">vs</span>${side(g.home, m.homeTeam.displayName || g.home, g.h, g.h > g.a)}</div>${quarterTable(g, m)}</div>${best ? `<p class="bx-best">★ ${esc(shortName(best.name))} : ${best.pts} pts</p>` : ""}`;
 }
+function boxFallback(g) {
+  const r = g.raw || {}, full = t => (t && (t.full_name || t.name)) || "", n = (k, i) => r[k + "_q" + i];
+  const qs = (k) => [1, 2, 3, 4].map(i => n(k, i)).concat([1, 2, 3].map(i => r[k + "_ot" + i]).filter(v => v != null && v !== 0));
+  const a = qs("visitor"), h = qs("home"), hasQ = a.slice(0, 4).every(v => v != null) && h.slice(0, 4).every(v => v != null);
+  const side = (ab, name, sc, won) => `<span class="bx-side${won ? " won" : ""}">${dot(ab)}${esc(name || ab)} <b>${sc ?? "—"}</b></span>`;
+  const head = a.map((_, i) => `<th>${i < 4 ? "QT" + (i + 1) : "PR" + (i > 4 ? i - 3 : "")}</th>`).join("");
+  const row = (nm, arr) => `<tr><td><b>${esc(nm)}</b></td>${arr.map(v => `<td>${v}</td>`).join("")}<td class="bx-tot">${arr.reduce((x, y) => x + (+y || 0), 0)}</td></tr>`;
+  const q = hasQ ? `<table class="bx-q"><thead><tr><th>Équipe</th>${head}<th class="bx-toth">TOT</th></tr></thead><tbody>${row(g.away, a)}${row(g.home, h)}</tbody></table>` : "";
+  return `<div class="bx-sum"><div class="bx-vs">${side(g.away, full(r.visitor_team), g.a, g.a > g.h)}<span class="bx-v">vs</span>${side(g.home, full(r.home_team), g.h, g.h > g.a)}</div>${q}</div>`;
+}
 async function openGame(id) {
   const g = findGame(id); if (!g) return;
   const note = $("#match-modal .modal-note"), wrap = $("#match-modal .table-wrap"), token = ++state.modalToken;
@@ -354,7 +364,7 @@ async function openGame(id) {
   try {
     const c = await getBox(g);
     if (token !== state.modalToken) return;
-    if (!c) { note.textContent = "Feuille de match introuvable pour cette rencontre."; return; }
+    if (!c) { wrap.innerHTML = boxFallback(g); note.textContent = "Les statistiques détaillées de ce match ne sont pas disponibles chez notre fournisseur. Le score final est affiché ci-dessus."; return; }
     const starters = await getStarters(g, c);
     if (token !== state.modalToken) return;
     const m = c.match;
