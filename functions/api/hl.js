@@ -35,7 +35,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   // Liste des matchs d'une journée passée (>= 3 jours) : figée en base, jamais redemandée
   const dparam = url.searchParams.get("date") || "";
-  const old = p === "matches" && /^\d{4}-\d{2}-\d{2}$/.test(dparam) && Date.parse(dparam + "T00:00:00Z") < Date.now() - 3 * 864e5;
+  const old = p === "matches" && /^\d{4}-\d{2}-\d{2}$/.test(dparam) && Date.parse(dparam + "T00:00:00Z") < Date.now() - 36 * 36e5;   // journée terminée depuis plus de 36 h : liste figée
   const mkey = "hl:matches:" + [dparam, url.searchParams.get("league"), url.searchParams.get("timezone")].join("|");
   if (old && kv) {
     const stored = await kv.get(mkey);
@@ -60,6 +60,13 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const upstream = await fetch(target, { headers: { "x-rapidapi-key": env.HIGHLIGHTLY_KEY } });
   const body = await upstream.text();
 
+  // Liste des matchs d'un jour : on garde toujours la dernière version reçue (renouvelée au plus toutes les heures). Si l'API est indisponible ou son quota
+  // atteint, on la ressert : les identifiants de matchs ne changent pas, et les feuilles de match déjà enregistrées restent consultables.
+  const skey = "hl:mstale:" + mkey.slice(10);
+  if (p === "matches" && kv && dparam) {
+    if (upstream.ok) { waitUntil((async () => { try { const o = await kv.get(skey, "json"); if (!o || Date.now() - o.t > 36e5) await kv.put(skey, JSON.stringify({ t: Date.now(), b: body })); } catch (e) {} })()); }
+    else { try { const o = await kv.get(skey, "json"); if (o && o.b) return json(o.b, 200, "public, max-age=300"); } catch (e) {} }
+  }
   if (!upstream.ok) return json(body, upstream.status, "no-store");
 
   if (old && kv) { try { const j = JSON.parse(body); if (Array.isArray(j.data) && j.data.length) waitUntil(kv.put(mkey, body)); } catch (e) {} }

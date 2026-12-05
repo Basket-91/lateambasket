@@ -172,10 +172,25 @@ function parseBox(raw, m) {
   const away = teams.find(t => t.id === m.awayTeam.id) || teams[1];
   return { home: home || { players: [] }, away: away || { players: [] } };
 }
+/* Feuilles de match archivées sur le serveur (KV) : lecture instantanée, sans toucher au quota Highlightly */
+const noArch = new Set();
+async function getArchived(g) {
+  if (noArch.has(g.id)) return null;
+  try {
+    const r = await fetch("/api/archive?id=" + g.id);
+    if (!r.ok) { noArch.add(g.id); return null; }
+    const a = await r.json();
+    const pl = list => list.map(p => { const o = { ...p, id: p.i, name: p.n, jersey: p.j }; delete o.i; delete o.n; delete o.j; delete o.s; return o; });
+    const st = new Set();
+    [...a.h, ...a.a].forEach(p => { if (p.s) { st.add(p.i); st.add(norm(p.n || "")); } });
+    return { t: Date.now(), match: { id: a.m, homeTeam: { displayName: a.hn }, awayTeam: { displayName: a.an }, state: { score: { awayTeam: a.q.a, homeTeam: a.q.h } } }, box: { home: { players: pl(a.h) }, away: { players: pl(a.a) } }, ready: true, starters: st, archived: true };
+  } catch (e) { return null; }
+}
 async function getBox(g) {
   if (!g.final && !g.live) return null;
   const old = Date.now() - g.ts > OLD_MS, c = state.boxCache.get(g.id);
   if (c && ((old && c.ready) || Date.now() - c.t < 120000)) return c;
+  if (old && g.final) { const a = await getArchived(g); if (a) { state.boxCache.set(g.id, a); return a; } }
   const m = await hlMatch(g);
   if (!m) return null;
   const box = parseBox(await hl("box-score/" + m.id, {}, old), m);
@@ -1051,5 +1066,13 @@ document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const
     var r = document.referrer, visit = !r;
     if (r) { try { visit = new URL(r).host !== location.host; } catch (e) { visit = true; } }
     navigator.sendBeacon("/api/hit", visit ? "1" : "0");
+  } catch (e) {}
+})();
+
+/* Archivage des feuilles de match : au plus un déclenchement par visite (le serveur limite, verrouille et plafonne) */
+(function () {
+  try {
+    if (/^\/admin/.test(location.pathname)) return;
+    setTimeout(function () { fetch("/api/archive", { method: "POST", keepalive: true }).catch(function () {}); }, 6000);
   } catch (e) {}
 })();
