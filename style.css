@@ -436,6 +436,42 @@ body:not([data-theme="light"]) .main-nav{background:#ffffff0d;border-color:#2f7b
 .tcard{background:#101b33;border-color:#243a66}
 .theme-toggle{background:#ffffff0d;border-color:#2f7bff40}
 .theme-icon{color:var(--orange2)}
-body[data-theme="light"] .site-header{border-bottom:3px solid #2f7bff}
-body[data-theme="light"] .ticker-shell{border-bottom:3px solid #2f7bff}
 @media(max-width:600px){body:not([data-theme="light"]){--band:650px}}
+
+/* ---------- Mode clair : Coconut Milk #EBE9DD / Sage #A8A696 / Warm Beige #D4C7AF / Taupe #766B5D ---------- */
+body[data-theme="light"]{--band:200px}
+body[data-theme="light"] .site-header{padding-bottom:34px}
+body[data-theme="light"] main.container{padding-top:28px}
+body[data-theme="light"]{--bg:#EBE9DD;--card:#F5F2E9;--card2:#E6E1D1;--text:#2E2923;--muted:#6B6254;--line:#D4C7AF;--line2:#B7AD97;--orange:#766B5D;--orange2:#5C5245;--stat:#b4540d;--top:#A8A696;
+ background:linear-gradient(180deg,var(--top) 0,var(--top) var(--band),#766B5D var(--band),#766B5D calc(var(--band) + 4px),var(--bg) calc(var(--band) + 4px)) no-repeat;background-color:var(--bg)}
+body[data-theme="light"] :is(.ticker-shell,.site-header){--text:#2E2923;--muted:#4A4438;--card:#ffffff4d;--card2:#ffffff70;--line:#0000001f;color:#2E2923}
+body[data-theme="light"] .ticker-shell{background:#A8A696}
+body[data-theme="light"] .tcard{background:#F3F0E6;border-color:#CFC9B8;color:#2E2923}
+body[data-theme="light"] .tc-row.lose,body[data-theme="light"] .tc-row.lose .sc{color:#8A8374}
+body[data-theme="light"] .tc-state,body[data-theme="light"] .tc-pend,body[data-theme="light"] .tcard .tc-foot,body[data-theme="light"] .tc-row .rec{color:#6B6254}
+body[data-theme="light"] .tc-state.final{color:#4A4438}
+body[data-theme="light"] .tc-foot{border-top-color:#D4C7AF}
+body[data-theme="light"] .tc-time{background:#D4C7AF;color:#2E2923}
+body[data-theme="light"] .ticker-tab,body[data-theme="light"] .ticker-status{color:#3D372E}
+body[data-theme="light"] .ticker-tab.active{background:#766B5D;color:#fff}
+body[data-theme="light"] .ticker-arrow{background:#EBE9DD;border-color:#8F8C7C;color:#2E2923}
+body[data-theme="light"] .ticker-status button{color:#2E2923}
+body[data-theme="light"] .tc-state.live{color:#0f7a4a}
+body[data-theme="light"] .main-nav{background:#D4C7AF;border-color:#B7AD97}
+body[data-theme="light"] .nav-link{color:#3D372E}
+body[data-theme="light"] .nav-link.active{background:#766B5D;color:#fff;box-shadow:0 6px 16px #766B5D66}
+body[data-theme="light"] .theme-toggle{background:#D4C7AF;border-color:#B7AD97;color:#2E2923}
+body[data-theme="light"] .theme-icon{color:#5C5245}
+body[data-theme="light"] .brand-logo-dark{display:none}body[data-theme="light"] .brand-logo-light{display:block}
+body[data-theme="light"] .feature-card{background:linear-gradient(135deg,#6F6558 0%,#8E8B7A 100%);color:#fff}
+body[data-theme="light"] .feature-kicker{color:#EBE9DD}
+body[data-theme="light"] .feature-orbit{border-color:#ffffff26;color:#ffffff40}
+body[data-theme="light"] .primary-button{box-shadow:0 8px 20px #766B5D55}
+body[data-theme="light"] .tag{background:#EBE9DD;color:#4A4438}
+body[data-theme="light"] .seg button.active{background:#766B5D;color:#fff}
+body[data-theme="light"] .panel{box-shadow:0 6px 20px #4a403214}
+body[data-theme="light"] .edition-pill{background:#D4C7AF;border-color:#B7AD97;color:#4A4438}
+body[data-theme="light"] .feature-card{background:linear-gradient(135deg,#5F564A 0%,#7F7C6B 100%)}
+body[data-theme="light"] .feature-card .primary-button{background:#EBE9DD;color:#2E2923;box-shadow:0 8px 20px #0003}
+body[data-theme="light"] .feature-card p{color:#F1EEE3}
+body[data-theme="light"] .ticker-shell{border-bottom:0}

@@ -906,6 +906,7 @@ function init() {
 /* Ligne de démarcation : suit le bas du titre de la page (zone sombre au-dessus, ardoise en dessous) */
 function updateBand() {
   try {
+    if (document.body.dataset.theme === "light") { const hd = document.querySelector(".site-header"); if (hd) { document.body.style.setProperty("--band", Math.round(hd.getBoundingClientRect().bottom + window.scrollY - 6) + "px"); return; } }
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
     const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
@@ -923,5 +924,5 @@ function updateBand() {
   } catch (e) { /* valeur CSS par défaut */ }
 }
 let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
-document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); });
+document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); new MutationObserver(scheduleBand).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] }); });
 document.addEventListener("DOMContentLoaded", init);
