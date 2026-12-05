@@ -372,7 +372,7 @@ async function openGame(id) {
     if (token !== state.modalToken) return;
     const m = c.match;
     wrap.innerHTML = boxSummary(g, m, c) + teamTable(m.awayTeam.displayName || g.away, g.a, c.box.away.players, starters, g.away, g.a > g.h) + teamTable(m.homeTeam.displayName || g.home, g.h, c.box.home.players, starters, g.home, g.h > g.a);
-    note.textContent = c.ready ? "Statistiques officielles via Highlightly." : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
+    note.textContent = c.ready ? "" : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
   } catch (e) {
     if (token !== state.modalToken) return;
     note.textContent = e.status === 429 ? "Quota quotidien de l'API atteint, réessaie plus tard." : (e.status === 401 || e.status === 403) ? "Accès à l'API refusé : vérifie la clé HIGHLIGHTLY_KEY dans Cloudflare." : "Impossible de charger la feuille de match pour le moment.";
@@ -513,7 +513,7 @@ async function openTeam(id) {
       const isSt = x => starters.has(norm(x[0]));
       mine.sort((a, b) => (isSt(b) - isSt(a)) || b[2] - a[2] || b[3] - a[3]);
       const lastSt = mine.reduce((acc, x, i) => isSt(x) ? i : acc, -1);
-      rows = mine.map((x, i) => { const p = info.get(norm(x[0])) || {}; return `<tr class="${isSt(x) ? "starter" : ""}${i === lastSt && lastSt < mine.length - 1 ? " starter-last" : ""}"><td>${esc(x[0])}${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
+      rows = mine.map((x, i) => { const p = info.get(norm(x[0])) || {}; return `<tr class="${isSt(x) ? "starter" : ""}${i === lastSt && lastSt < mine.length - 1 ? " starter-last" : ""}"><td><span class="pl-link" data-pname="${esc(x[0])}" role="button" tabindex="0">${esc(x[0])}</span>${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
       note = (starters.size ? "Les cinq premiers joueurs forment le cinq majeur du dernier match. " : "") + "Joueurs ayant disputé au moins un match avec l'équipe cette saison. Moyennes par match.";
     } else {
       const y = currentSeason() - 12;
@@ -537,6 +537,14 @@ async function showPlayers() {
   state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) }));
   renderPlayers();
 }
+/* Ouvre la fiche d'un joueur à partir de son nom (pages Statistiques et Équipes) */
+async function openPlayerByName(name) {
+  try {
+    if (!state.plRows) { try { if (!state.teams) await loadTeams(); } catch (e) {} const d = await loadSeasonLeaders(); if (d && d.roster) state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) })); }
+    const x = (state.plRows || []).find(p => norm(p.r[0]) === norm(name)); if (x) openPlayer(x.i);
+  } catch (e) {}
+}
+document.addEventListener("click", e => { const el = e.target.closest("[data-pname]"); if (el) { e.preventDefault(); openPlayerByName(el.dataset.pname); } });
 function renderPlayers() {
   const rows = state.plRows || []; if (!rows.length) return;
   const q = norm($("#player-search").value.trim()), { k, dir } = state.plSort;
@@ -642,14 +650,14 @@ async function showLeaders() {
   if (state.statsMode === "season") {
     const abbrOf = n => { const t = state.teams && state.teams.find(x => norm(x.full_name) === norm(n || "")); return t ? t.abbreviation : (n || ""); };
     if (sub) sub.textContent = `Moyennes par match · saison ${sl.season - 1}-${String(sl.season).slice(2)} · minimum ${sl.minGames} matchs joués` + (sl.through ? ` · à jour jusqu'au ${fmtLong(sl.through)}` : "") + (sl.cleanup ? ` · correction en cours (${sl.cleanup} match(s) de présaison à retirer)` : "") + (sl.abandoned ? ` · ${sl.abandoned} match(s) en attente d'une feuille complète` : "") + (sl.gamesCounted < sl.gamesTotal ? ` · calcul en cours (${sl.gamesCounted} matchs sur ${sl.gamesTotal})` : "");
-    el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${(sl.leaders[k] || []).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span>${esc(r.name)} <span class="muted">${esc(abbrOf(r.team))}</span></span><b>${r.v.toFixed(1)}</b></div>`).join("")}</article>`).join("");
+    el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${(sl.leaders[k] || []).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span><span class="pl-link" data-pname="${esc(r.name)}" role="button" tabindex="0">${esc(r.name)}</span> <span class="muted">${esc(abbrOf(r.team))}</span></span><b>${r.v.toFixed(1)}</b></div>`).join("")}</article>`).join("");
     return;
   }
   if (state.noStats) { el.innerHTML = `<div class="paywall">Statistiques momentanément indisponibles (clé Highlightly absente, refusée ou quota du jour atteint).</div>`; return; }
   if (!state.nightStats) { el.innerHTML = '<div class="loading">Chargement…</div>'; return; }
   if (sub) sub.textContent = "Les cinq meilleurs de la dernière nuit dans chaque catégorie.";
   const rows = state.nightStats.filter(playedMin);
-  el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${[...rows].sort((a, b) => b[k] - a[k]).slice(0, 5).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span>${esc(fullName(r.player))} <span class="muted">${esc(r.team.abbreviation)}</span></span><b>${r[k]}</b></div>`).join("")}</article>`).join("");
+  el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${[...rows].sort((a, b) => b[k] - a[k]).slice(0, 5).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span><span class="pl-link" data-pname="${esc(fullName(r.player))}" role="button" tabindex="0">${esc(fullName(r.player))}</span> <span class="muted">${esc(r.team.abbreviation)}</span></span><b>${r[k]}</b></div>`).join("")}</article>`).join("");
 }
 
 /* ---------- Classement (Highlightly, avec repli sur le calcul BallDontLie) ---------- */
@@ -945,3 +953,5 @@ document.addEventListener("click", e => {
   else rows.sort((a, b) => { const x = val(a), y = val(b), c = typeof x === "string" ? x.localeCompare(y, "fr") : x - y; return (next === "desc" ? -c : c) || a.dataset.i - b.dataset.i; });
   rows.forEach(r => body.insertBefore(r, total));
 });
+
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const el = e.target.closest && e.target.closest("[data-pname]"); if (el) openPlayerByName(el.dataset.pname); });
