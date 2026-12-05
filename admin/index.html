@@ -98,7 +98,7 @@ function show(w){["login","list","editor","news"].forEach(function(i){$("#"+i).h
 async function load(){
   try{var d=await api({action:"list"}); try{sessionStorage.setItem("ltb-admin",pw)}catch(e){}
     $("#rows").innerHTML=d.articles.map(function(a){return '<tr><td><b>'+esc(a.title)+'</b><br><span class="help">/actu/'+esc(a.slug)+'</span></td><td>'+esc(a.date)+'</td><td><span class="tag '+(a.pub?"pub":"")+'">'+(a.pub?"Publié":"Brouillon")+'</span></td><td><button class="btn" data-e="'+esc(a.slug)+'">Modifier</button></td></tr>'}).join("")||'<tr><td colspan="4" class="help">Aucun article.</td></tr>';
-    show("list");say("");
+    show("list");say("");if(!d.v||d.v<67)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
   }catch(e){show("login");say(e.message)}
 }
 var GAMES=null;
