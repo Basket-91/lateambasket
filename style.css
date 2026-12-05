@@ -592,3 +592,8 @@ body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 .article-body a.vid-card span{font-weight:800}.article-body a.vid-card small{color:var(--muted)}
 .article-body a.vid-card:hover{border-color:var(--orange)}
 .article-body figure.art-img{margin:18px 0}
+/* Article : image, texte et stats de match de même largeur, zone centrée */
+.article{max-width:900px;margin-left:auto;margin-right:auto}
+.article .art-img,.article .panel.article-body,.article .article-box{width:100%;max-width:none;box-sizing:border-box;margin-left:0;margin-right:0}
+.article .panel.article-body{padding:28px 32px}
+@media(max-width:700px){.article .panel.article-body{padding:20px 18px}}
