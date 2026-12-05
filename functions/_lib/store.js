@@ -1,6 +1,6 @@
 // Accès aux articles : articles de départ (articles.js) + articles gérés dans /admin (KV "STATS", clés art:*)
 import { ARTICLES } from "./articles.js";
-const cardImg = a => a.img && a.img.url ? (/upload\.wikimedia\.org/.test(a.img.url) ? a.img.url.replace(/\/\d+px-/, "/500px-") : a.img.url) : "";
+const cardImg = a => a.img && a.img.url ? (/(?:upload|thumb)\.wikimedia\.org/.test(a.img.url) ? a.img.url.replace(/\/\d+px-/, "/500px-") : a.img.url) : "";
 const meta = a => ({ img: cardImg(a), slug: a.slug, cat: a.cat, date: a.date, title: a.title, desc: a.desc, read: a.read, pub: a.pub !== false, del: !!a.del, ts: a.created || 0 });
 
 async function kvIndex(env) { try { return (env.STATS && await env.STATS.get("art:index", "json")) || []; } catch (e) { return []; } }

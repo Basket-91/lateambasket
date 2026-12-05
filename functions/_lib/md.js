@@ -5,7 +5,7 @@ function inline(s) {
   s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>");
   return s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g, (m, t, u) => `<a href="${u}"${u[0] === "/" ? "" : ' rel="noopener nofollow" target="_blank"'}>${t}</a>`);
 }
-const IMG_OK = /^https:\/\/(upload\.wikimedia\.org|images\.pexels\.com|api\.openverse\.org)\//;
+const IMG_OK = /^https:\/\/((?:upload|thumb)\.wikimedia\.org|images\.pexels\.com|api\.openverse\.org)\//;
 const HOSTS = { "instagram.com": "Instagram", "tiktok.com": "TikTok", "x.com": "X", "twitter.com": "X", "facebook.com": "Facebook", "fb.watch": "Facebook", "dailymotion.com": "Dailymotion", "twitch.tv": "Twitch" };
 function embed(u) {
   let url; try { url = new URL(u); } catch (e) { return ""; }
