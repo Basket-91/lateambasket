@@ -908,8 +908,18 @@ function updateBand() {
   try {
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
     const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
-    const extra = pg.id === "page-home" ? 110 : 34;
-    document.body.style.setProperty("--band", Math.round(h.getBoundingClientRect().bottom + window.scrollY + extra) + "px");
+    const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
+    const hr = h.getBoundingClientRect(), key = (pg.id || "").replace("page-", "") || location.pathname.split("/")[1] || "";
+    let band;
+    const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket"), intro = pg.querySelector(".bracket-intro");
+    if (day && stats) band = (bot(stats.getBoundingClientRect()) + top(day.getBoundingClientRect())) / 2; // Programme TV : entre les compteurs de matchs et la 1re date
+    else if (bk && intro) { // Playoffs : un peu au-dessus de « Conférence Ouest »
+      const lab = [...bk.querySelectorAll("*")].find(e => !e.children.length && /^conf/i.test(e.textContent.trim()));
+      band = lab ? top(lab.getBoundingClientRect()) - 16 : bot(intro.getBoundingClientRect()) + 16;
+    } else if (/^(home|calendar|calendrier|teams|equipes|players|joueurs|stats|statistiques|standings|classement)$/.test(key)) {
+      band = Math.max(bot(hr) + (key === "home" ? 110 : 34), top(hr) + 230); // même hauteur que « À la une »
+    } else band = bot(hr) + 34;
+    document.body.style.setProperty("--band", Math.round(band) + "px");
   } catch (e) { /* valeur CSS par défaut */ }
 }
 let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
