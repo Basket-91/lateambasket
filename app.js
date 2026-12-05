@@ -804,6 +804,7 @@ function navigate(page, opts = {}) {
   window.scrollTo({ top: 0, behavior: opts.push === false ? "auto" : "smooth" });
   $(".main-nav").classList.remove("open");
   if (LOADERS[page]) LOADERS[page]();
+  scheduleBand(); setTimeout(scheduleBand, 400);
   const act = document.querySelector(".nav-link.active"); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function initTheme() { const saved = localStorage.getItem("ltb-theme"); if (saved === "light") document.body.dataset.theme = "light"; updateThemeButton(); }
@@ -902,4 +903,15 @@ function init() {
   window.addEventListener("resize", () => { clearTimeout(state.fitT); state.fitT = setTimeout(fitBracket, 120); });
   $("#all-news").onclick = () => { location.href = "/actu"; };
 }
+/* Ligne de démarcation : suit le bas du titre de la page (zone sombre au-dessus, ardoise en dessous) */
+function updateBand() {
+  try {
+    const pg = document.querySelector(".page.active") || document.querySelector("main .page");
+    const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
+    const extra = pg.id === "page-home" ? 110 : 34;
+    document.body.style.setProperty("--band", Math.round(h.getBoundingClientRect().bottom + window.scrollY + extra) + "px");
+  } catch (e) { /* valeur CSS par défaut */ }
+}
+let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
+document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); });
 document.addEventListener("DOMContentLoaded", init);
