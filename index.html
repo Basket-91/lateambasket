@@ -40,6 +40,7 @@
       <a class="nav-link" href="/statistiques" data-page="stats">Statistiques</a>
       <a class="nav-link" href="/classement" data-page="standings">Classement</a>
       <a class="nav-link" href="/playoffs" data-page="playoffs">Playoffs</a>
+      <a class="nav-link" href="/nba-cup" data-page="cup">NBA Cup</a>
       <a class="nav-link" href="/programme-tv">Programme TV</a>
     </nav>
     <button class="theme-toggle" id="theme-toggle" aria-label="Passer en mode clair"><span class="theme-icon">☼</span><span class="theme-label">Mode clair</span></button>
@@ -100,6 +101,13 @@
       <div class="page-heading"><div><p class="eyebrow">HISTOIRE DE LA NBA</p><h1>Les Playoffs</h1><p class="section-subtitle">Revisite les tableaux et les séries éliminatoires.</p></div><select id="playoff-year" class="select-control" aria-label="Choisir l'année des playoffs"></select></div>
       <div class="bracket-intro"><span class="tag">TABLEAU ÉLIMINATOIRE</span><p>Reconstitué à partir des résultats de chaque match.</p></div>
       <div class="bk-scroll"><div id="bracket"></div></div><section class="content-section"><div class="section-title-row"><div><p class="eyebrow">SÉRIES</p><h2>Détail des confrontations</h2></div></div><div id="series-detail" class="series-list"></div></section>
+    </section>
+    <section class="page" id="page-cup">
+      <div class="page-heading"><div><p class="eyebrow">COUPE DE LA SAISON</p><h1>La NBA Cup</h1><p class="section-subtitle">Le tableau final du tournoi, les matchs et le palmarès de toutes les éditions.</p></div><select id="cup-year" class="select-control" aria-label="Choisir l'édition de la NBA Cup"></select></div>
+      <div class="bracket-intro"><span class="tag">TABLEAU ÉLIMINATOIRE</span><p id="cup-note">Quarts de finale, demi-finales par conférence, puis finale.</p></div>
+      <div class="bk-scroll"><div id="cup-bracket"></div></div>
+      <section class="content-section"><div class="section-title-row"><div><p class="eyebrow">DÉTAIL</p><h2>Les matchs de l'édition</h2></div></div><div id="cup-detail" class="panel table-panel"></div></section>
+      <section class="content-section"><div class="section-title-row"><div><p class="eyebrow">HISTORIQUE</p><h2>Palmarès de la NBA Cup</h2></div></div><div id="cup-history" class="panel table-panel"></div></section>
     </section>
   </main>
 
