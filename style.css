@@ -577,3 +577,7 @@ body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 .article-box table.box .pc,.article-box table.box th:nth-child(6),.article-box table.box td:nth-child(6),.article-box table.box th:nth-child(7),.article-box table.box td:nth-child(7){display:none}
 .article-box .bx-team{margin-top:16px}
 .article-box .bx-team h3{font-size:21px;margin-bottom:8px}
+/* Image d'article */
+.art-img{margin:16px 0 18px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.art-img img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;aspect-ratio:16/9}
+.art-img figcaption{padding:7px 12px;font-size:12.5px;color:var(--muted)}.art-img figcaption a{color:var(--muted);text-decoration:underline}

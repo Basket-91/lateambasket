@@ -56,6 +56,9 @@ button.tab.on{background:var(--orange);color:#111}
   <div class="row"><h2 style="margin:6px 0" id="etitle">Nouvel article</h2><button class="btn" id="back">← Liste</button></div>
   <div class="card">
     <label>Titre</label><input id="f-title" maxlength="160">
+    <label>Image de l'article <span style="text-transform:none;font-weight:400">(libre de droits, proposée automatiquement d'après le titre)</span></label>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><input id="img-q" placeholder="Mot-clé (ex. Victor Wembanyama)" style="flex:1"><button class="btn" id="img-go" type="button">Chercher</button><button class="btn" id="img-none" type="button">Aucune image</button></div>
+    <div id="img-msg" class="help"></div><div id="img-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px"></div>
     <div class="grid2"><div><label>Catégorie</label><select id="f-cat"></select></div><div><label>Date</label><input id="f-date" type="date"></div></div>
     <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
     <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
@@ -104,10 +107,24 @@ function setGame(g){var s=$("#f-game"),cur=g?g.id+"|"+g.date:"";
     list.forEach(function(x){var d=String(x.date).slice(0,10),v=x.id+"|"+d,l=x.visitor_team.full_name+" "+x.visitor_team_score+" – "+x.home_team_score+" "+x.home_team.full_name+" · "+fmtD(d);if(v===cur)has=true;o+='<option value="'+v+'" data-l="'+esc(x.visitor_team.full_name+" – "+x.home_team.full_name)+'">'+esc(l)+'</option>'});
     if(cur&&!has)o+='<option value="'+esc(cur)+'" data-l="'+esc(g.label||"")+'">'+esc(g.label||"Match enregistré")+' · '+fmtD(g.date)+'</option>';
     s.innerHTML=o;s.value=cur})}
+var IMG=null,IMGL=[],imgT=null;
+function imgRender(){var g=$("#img-grid");g.innerHTML=IMGL.map(function(i,n){var on=IMG&&IMG.url===i.url;return '<button type="button" data-n="'+n+'" style="padding:0;border:2px solid '+(on?'#2f7bff':'transparent')+';border-radius:8px;background:#0003;cursor:pointer;overflow:hidden;text-align:left;color:inherit"><img src="'+esc(i.thumb)+'" alt="" loading="lazy" style="width:100%;height:96px;object-fit:cover;display:block"><span class="help" style="display:block;padding:3px 6px;font-size:11px">'+esc(i.src)+' · '+esc(i.credit)+'</span></button>'}).join("")}
+$("#img-grid").onclick=function(e){var b=e.target.closest("button[data-n]");if(!b)return;var i=IMGL[+b.dataset.n];IMG=IMG&&IMG.url===i.url?null:i;imgRender()};
+$("#img-none").onclick=function(){IMG=null;imgRender();$("#img-msg").textContent="Aucune image pour cet article."};
+function imgQuery(t){var m=String(t||"").match(/[A-ZÀ-Ý][\wÀ-ÿ'.-]+(?:\s+[A-ZÀ-Ý][\wÀ-ÿ'.-]+)+/g);return m?m.sort(function(a,b){return b.length-a.length})[0]:String(t||"").split(/\s+/).slice(0,3).join(" ")}
+async function imgSearch(auto){var q=$("#img-q").value.trim();if(!q)return;$("#img-msg").textContent="Recherche en cours…";
+  try{var d=await api({action:"images",q:q});IMGL=d.items||[];if(IMG&&!IMGL.some(function(i){return i.url===IMG.url}))IMGL.unshift(IMG);
+    if(auto&&!IMG&&IMGL.length)IMG=IMGL[0];imgRender();
+    $("#img-msg").textContent=(IMGL.length?IMGL.length+" image(s). Clique sur une miniature pour choisir ou retirer l'image. ":"Aucune image trouvée, essaie un autre mot-clé. ")+(d.errors&&d.errors.length?"⚠ "+d.errors.join(" · "):"")
+  }catch(e){$("#img-msg").textContent="Erreur : "+e.message}}
+$("#img-go").onclick=function(){imgSearch(false)};$("#img-q").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();imgSearch(false)}};
+function imgAuto(){clearTimeout(imgT);if(IMG||editing)return;var t=$("#f-title").value;if(t.trim().length<8)return;imgT=setTimeout(function(){$("#img-q").value=imgQuery(t);imgSearch(true)},700)}
+$("#f-title").addEventListener("input",imgAuto);
+function imgFill(a){IMG=a&&a.img||null;IMGL=IMG?[IMG]:[];$("#img-q").value=a?imgQuery(a.title):"";$("#img-msg").textContent="";imgRender();if(a)return;}
 function fill(a){editing=a&&a.slug||null;$("#etitle").textContent=a?"Modifier l'article":"Nouvel article";
   $("#f-title").value=a?a.title:"";setCat(a?a.cat:"ACTU");$("#f-date").value=a?a.date:new Date().toISOString().slice(0,10);
   $("#f-slug").value=a?a.slug:"";$("#f-slug").disabled=!!a;$("#f-desc").value=a?a.desc:"";$("#f-body").value=a?a.body:"";
-  $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";setGame(a&&a.game);
+  $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";setGame(a&&a.game);imgFill(a);
   $("#del").hidden=!a;$("#preview").hidden=true;show("editor");window.scrollTo(0,0)}
 $("#tbl-open").onclick=function(){$("#tbl-box").hidden=false;$("#tbl-src").focus()};$("#tbl-x").onclick=function(){$("#tbl-box").hidden=true;$("#tbl-src").value=""};
 $("#tbl-ins").onclick=function(){var t=$("#tbl-src").value.replace(/\r/g,"").split("\n").filter(function(l){return l.trim()});if(!t.length)return;
@@ -120,7 +137,7 @@ $("#go").onclick=function(){pw=$("#pw").value;load()};$("#pw").onkeydown=functio
 $("#new").onclick=function(){fill(null)};$("#back").onclick=load;
 $("#rows").onclick=async function(e){var s=e.target.getAttribute&&e.target.getAttribute("data-e");if(!s)return;try{var d=await api({action:"get",slug:s});fill(d.article)}catch(x){say(x.message)}};
 $("#prev").onclick=async function(){try{var d=await api({action:"preview",body:$("#f-body").value});$("#preview").innerHTML="<h1>"+esc($("#f-title").value)+"</h1>"+d.html;$("#preview").hidden=false;$("#preview").scrollIntoView({behavior:"smooth"})}catch(x){say(x.message)}};
-$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,game:gameVal(),pub:$("#f-pub").value==="1"}});await load();say('Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
+$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,img:IMG,game:gameVal(),pub:$("#f-pub").value==="1"}});await load();say('Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
 $("#del").onclick=async function(){if(!editing||!confirm("Supprimer définitivement cet article ?"))return;try{await api({action:"delete",slug:editing});await load();say("Article supprimé.",true)}catch(x){say(x.message)}};
 /* ---- Dernières news ---- */
 var newsT=null,newsData=null;
@@ -165,7 +182,7 @@ $("#n-l").onclick=async function(e){var t=e.target,i=t.getAttribute&&t.getAttrib
   var d=/espn\.com/.test(x.url)?await getStoryFR(x):null;t.textContent="Rédiger un article";
   var paras=d?(d.fr&&d.fr.length?d.fr:d.en):[(x.frDesc||x.desc||"").replace(/^[A-ZÀ-Ý .'-]{3,40}\s*(--|—|–)\s*(—|–|--)?\s*/,"")];
   var lede=(paras[0]||"").replace(/^[—–-]\s*/,"");
-  fill(null);$("#f-title").value=x.fr||x.title;
+  fill(null);$("#f-title").value=x.fr||x.title;imgAuto();
   $("#f-desc").value=sentences(paras.slice(0,2).join(" ").replace(/^[—–-]\s*/,""),2);
   $("#f-src").value=x.src.replace(/^Insider · /,"")+" | "+x.url;
   $("#f-body").value="## Ce qu'il faut retenir\n\n"+paras.join("\n\n")+"\n\n## Notre analyse\n\n";

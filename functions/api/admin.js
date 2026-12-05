@@ -1,6 +1,7 @@
 // API d'administration des articles (protégée par le mot de passe ADMIN_PASSWORD, variable Cloudflare)
 import { md, readMinutes } from "../_lib/md.js";
 import { getNews, getStory } from "../_lib/news.js";
+import { searchImages, cleanImg } from "../_lib/images.js";
 import { listArticles, getArticle, saveArticle, deleteArticle } from "../_lib/store.js";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const eq = (a, b) => { let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; };
@@ -17,6 +18,7 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (e) { return J({ error: "Requête invalide" }, 400); }
 
   if (b.action === "story") { try { return J(await getStory(env, String(b.url || ""))); } catch (e) { return J({ error: e.message || "Erreur" }, 502); } }
+  if (b.action === "images") { try { return J(await searchImages(env, b.q)); } catch (e) { return J({ items: [], errors: [e.message] }); } }
   if (b.action === "news") return J(await getNews(env, !!b.force));
   if (b.action === "list") return J({ articles: await listArticles(env, true) });
   if (b.action === "get") { const a = await getArticle(env, String(b.slug || "")); return a ? J({ article: a }) : J({ error: "Introuvable" }, 404); }
@@ -29,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : new Date().toISOString().slice(0, 10);
     const sources = String(a.sourcesText || "").split("\n").map(l => l.split("|").map(x => x.trim())).filter(p => p[0] && /^https?:\/\//.test(p[1] || "")).map(p => [p[0], p[1]]);
     const gi = a.game && Number.isInteger(+a.game.id) && /^\d{4}-\d{2}-\d{2}$/.test(a.game.date || "") ? { id: +a.game.id, date: a.game.date, label: String(a.game.label || "").slice(0, 90) } : null;
-    const rec = { slug, title: title.slice(0, 160), cat: String(a.cat || "ACTU").toUpperCase().slice(0, 24), date, desc: String(a.desc || "").trim().slice(0, 300), body, sources, game: gi, pub: a.pub !== false, read: readMinutes(body), updated: new Date().toISOString().slice(0, 10) };
+    const rec = { slug, title: title.slice(0, 160), cat: String(a.cat || "ACTU").toUpperCase().slice(0, 24), date, desc: String(a.desc || "").trim().slice(0, 300), body, sources, game: gi, img: cleanImg(a.img), pub: a.pub !== false, read: readMinutes(body), updated: new Date().toISOString().slice(0, 10) };
     await saveArticle(env, rec);
     return J({ ok: true, slug });
   }
