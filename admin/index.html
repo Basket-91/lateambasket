@@ -48,6 +48,8 @@ button.tab.on{background:var(--orange);color:#111}
 </section>
 
 <section id="list" hidden>
+  <div class="card" id="stats" style="margin-bottom:14px"><div class="row"><h2 style="margin:6px 0">Visiteurs</h2><span class="help" id="st-note"></span></div>
+    <div id="st-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div></div>
   <div class="row"><h2 style="margin:6px 0">Articles</h2><button class="primary btn" id="new">+ Nouvel article</button></div>
   <div class="card"><table><thead><tr><th>Titre</th><th>Date</th><th>État</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
@@ -98,9 +100,17 @@ function show(w){["login","list","editor","news"].forEach(function(i){$("#"+i).h
 async function load(){
   try{var d=await api({action:"list"}); try{sessionStorage.setItem("ltb-admin",pw)}catch(e){}
     $("#rows").innerHTML=d.articles.map(function(a){return '<tr><td><b>'+esc(a.title)+'</b><br><span class="help">/actu/'+esc(a.slug)+'</span></td><td>'+esc(a.date)+'</td><td><span class="tag '+(a.pub?"pub":"")+'">'+(a.pub?"Publié":"Brouillon")+'</span></td><td><button class="btn" data-e="'+esc(a.slug)+'">Modifier</button></td></tr>'}).join("")||'<tr><td colspan="4" class="help">Aucun article.</td></tr>';
-    show("list");say("");if(!d.v||d.v<71)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
+    show("list");say("");loadStats();if(!d.v||d.v<73)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
   }catch(e){show("login");say(e.message)}
 }
+async function loadStats(){var g=$("#st-grid"),n=$("#st-note");g.innerHTML="";n.textContent="Chargement…";
+  try{var d=await api({action:"stats"});
+    if(!d.configured){n.innerHTML="Non configuré : ajoute les variables <b>CF_API_TOKEN</b> et <b>CF_ZONE_ID</b> dans Cloudflare (voir les explications données avec cette version).";return}
+    if(d.error){n.textContent="Erreur Cloudflare : "+d.error;return}
+    function t(l,v){return '<div style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px"><div class="help" style="margin:0">'+l+'</div><div style="font-size:28px;font-weight:800">'+Number(v).toLocaleString("fr-FR")+'</div></div>'}
+    g.innerHTML=t("Aujourd\'hui",d.day)+t("Ce mois-ci",d.month)+t("Cette année",d.year)+t("Total",d.total);
+    n.textContent="Visiteurs uniques par jour, cumulés · depuis le "+d.since.split("-").reverse().join("/")
+  }catch(e){n.textContent="Statistiques indisponibles : "+e.message}}
 var GAMES=null;
 function gameVal(){var v=$("#f-game").value;if(!v)return null;var p=v.split("|");return{id:+p[0],date:p[1],label:$("#f-game").selectedOptions[0].getAttribute("data-l")||""}}
 function fmtD(d){var m=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];return +d.slice(8)+" "+m[+d.slice(5,7)-1]}

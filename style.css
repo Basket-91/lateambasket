@@ -1,5 +1,4 @@
 /* La Team Basket — style.css (V3 : refonte inspirée des captures, polices agrandies) */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--bg:#16233d;--card:#1d2c49;--card2:#243659;--top:#080d1b;--text:#f4f7fd;--muted:#a3b4d1;--line:#32476b;--line2:#435b85;--orange:#2f7bff;--orange2:#6aa7ff;--stat:#2f7bff;--green:#2fd08a;--red:#ff5a66;--gold:#f5c542;--shadow:0 18px 55px #0004}
 body[data-theme="light"]{color-scheme:light;--bg:#eef2f7;--card:#fff;--card2:#f4f7fb;--text:#16202e;--muted:#5d6b80;--line:#dde4ee;--line2:#c4cfde;--orange:#1f63e0;--orange2:#2f7bff;--stat:#e8620c;--green:#0f9f63;--red:#d93a49;--gold:#c99509;--shadow:0 16px 45px #24344c14}
 *{box-sizing:border-box}

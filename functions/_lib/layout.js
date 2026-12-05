@@ -6,7 +6,7 @@ export const SITE = {
   email: "contact@lateambasket.com",           // À VÉRIFIER : crée cette adresse chez OVH (ou remplace-la)
   editor: "un particulier (éditeur non professionnel)",
   editorAddress: "conformément à l'article 6-III-2 de la loi n° 2004-575 du 21 juin 2004 (LCEN), l'identité de l'éditeur a été communiquée à l'hébergeur et est tenue à la disposition de l'autorité judiciaire.",
-  updated: "3 décembre 2026",
+  updated: "5 décembre 2026",
   ads: false,                                   // true le jour où la publicité est activée (voir aussi ADS_ENABLED dans consent.js)
 };
 // Tant que true : les fiches joueurs d'exemple ne sont PAS indexées par Google (données fictives).
@@ -44,8 +44,7 @@ export function page({ title, description, path, body, active = "", robots = "in
 <title>${esc(full)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(url)}"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="robots" content="${robots}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${SITE.name}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:locale" content="fr_FR">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css">${extraHead}
 </head>
 <body data-theme="dark" data-ssr="1"><script>try{if(localStorage.getItem("ltb-theme")==="light")document.body.dataset.theme="light"}catch(e){}</script>
