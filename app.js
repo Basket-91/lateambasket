@@ -915,7 +915,25 @@ function tick() {
   const m = String(Math.floor(Math.max(0, state.countdown) / 60)).padStart(2, "0"), s = String(Math.max(0, state.countdown) % 60).padStart(2, "0");
   $("#refresh-label").textContent = `Actualisation dans ${m}:${s}`;
 }
+/* Statistiques d'un match en bas d'un article (choisi dans l'administration) */
+async function initArticleBox() {
+  const box = $("#article-box"); if (!box) return;
+  const id = +box.dataset.game, date = box.dataset.date, wrap = box.querySelector(".ab-body"), note = box.querySelector(".modal-note");
+  let g = null;
+  try {
+    const d = await nba("games", { start_date: date, end_date: date, per_page: 100 });
+    const raw = (d.data || []).find(r => r.id === id); if (!raw) { box.hidden = true; return; }
+    g = normGame(raw); state.gameIndex.set(g.id, g);
+    if (!g.final && !g.live) { note.textContent = "Match à venir : les statistiques seront disponibles après la rencontre."; wrap.innerHTML = ""; return; }
+    const c = await getBox(g);
+    if (!c) { wrap.innerHTML = boxFallback(g); note.textContent = "Les statistiques détaillées de ce match ne sont pas disponibles pour le moment."; return; }
+    const starters = await getStarters(g, c), m = c.match;
+    wrap.innerHTML = boxSummary(g, m, c) + teamTable(m.awayTeam.displayName || g.away, g.a, c.box.away.players, starters, g.away, g.a > g.h) + teamTable(m.homeTeam.displayName || g.home, g.h, c.box.home.players, starters, g.home, g.h > g.a);
+    note.textContent = c.ready ? "" : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
+  } catch (e) { note.textContent = "Statistiques détaillées indisponibles pour le moment."; wrap.innerHTML = g && g.final ? boxFallback(g) : ""; }
+}
 function initSsr() {
+  initArticleBox();
   $("#ticker-track").innerHTML = '<div class="empty-state">Chargement des scores…</div>';
   state.tickerMode = "results";
   $$(".ticker-tab").forEach(b => b.addEventListener("click", () => { state.tickerMode = b.dataset.ticker; showTicker(); }));

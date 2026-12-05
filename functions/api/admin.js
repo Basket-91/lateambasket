@@ -28,7 +28,8 @@ export async function onRequestPost({ request, env }) {
     const slug = slugify(a.slug || title); if (!slug) return J({ error: "Adresse invalide" }, 400);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : new Date().toISOString().slice(0, 10);
     const sources = String(a.sourcesText || "").split("\n").map(l => l.split("|").map(x => x.trim())).filter(p => p[0] && /^https?:\/\//.test(p[1] || "")).map(p => [p[0], p[1]]);
-    const rec = { slug, title: title.slice(0, 160), cat: String(a.cat || "ACTU").toUpperCase().slice(0, 24), date, desc: String(a.desc || "").trim().slice(0, 300), body, sources, pub: a.pub !== false, read: readMinutes(body), updated: new Date().toISOString().slice(0, 10) };
+    const gi = a.game && Number.isInteger(+a.game.id) && /^\d{4}-\d{2}-\d{2}$/.test(a.game.date || "") ? { id: +a.game.id, date: a.game.date, label: String(a.game.label || "").slice(0, 90) } : null;
+    const rec = { slug, title: title.slice(0, 160), cat: String(a.cat || "ACTU").toUpperCase().slice(0, 24), date, desc: String(a.desc || "").trim().slice(0, 300), body, sources, game: gi, pub: a.pub !== false, read: readMinutes(body), updated: new Date().toISOString().slice(0, 10) };
     await saveArticle(env, rec);
     return J({ ok: true, slug });
   }

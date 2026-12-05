@@ -554,3 +554,6 @@ body[data-theme="light"] .ticker-arrow{background:#D9D3C0;border-color:#B7AD97}
 tr.active-ed td{background:var(--card2)}
 body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 @media(min-width:1121px) and (max-width:1320px){.nav-link{padding-left:12px;padding-right:12px;font-size:16px}}
+
+/* Statistiques du match en bas d'article */
+.article-box{margin-top:22px}.article-box>h2{font:700 28px 'Barlow Condensed',sans-serif;margin:0 0 6px}.article-box .bx-team:first-of-type{margin-top:14px}.article-box .ab-body .bx-sum{margin-top:8px}
