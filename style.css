@@ -557,3 +557,10 @@ body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 
 /* Statistiques du match en bas d'article */
 .article-box{margin-top:22px}.article-box>h2{font:700 28px 'Barlow Condensed',sans-serif;margin:0 0 6px}.article-box .bx-team:first-of-type{margin-top:14px}.article-box .ab-body .bx-sum{margin-top:8px}
+/* Tableaux dans les articles : | A | B | */
+.article-body .table-wrap{margin:18px 0;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.article-body table.art-table{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.4;min-width:560px}
+.art-table th,.art-table td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.art-table th:first-child,.art-table td:first-child{text-align:left;font-weight:700}
+.art-table th{background:var(--card2);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.art-table tbody tr:last-child td{border-bottom:0}
