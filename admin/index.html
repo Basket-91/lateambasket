@@ -31,6 +31,8 @@ button.tab.on{background:var(--orange);color:#111}
 .ni .orig{font-size:12.5px;opacity:.7;font-style:italic}.ni .story{background:#0c1424;border-radius:10px;padding:10px 14px;margin-top:10px}.ni .story p{color:var(--text);font-size:14.5px}
 .ni .act{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.ni .act a,.ni .act button{font-size:14px;padding:6px 14px}
 .ni .act a{border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text)}
+#list-actions .btn{white-space:nowrap;flex:0 0 auto;padding-left:14px;padding-right:14px}
+@media(max-width:620px){#list-actions{flex-wrap:wrap}}
 </style></head><body><main>
 <h1>Administration</h1><p class="help"><a href="/">← Retour au site</a> · <a href="/actu">Voir les actualités</a></p>
 <div id="msg"></div>
@@ -48,7 +50,10 @@ button.tab.on{background:var(--orange);color:#111}
 </section>
 
 <section id="list" hidden>
-  <div class="row"><h2 style="margin:6px 0">Articles</h2><button class="primary btn" id="new">+ Nouvel article</button></div>
+  <div class="card" id="stats" style="margin-bottom:14px"><div class="row"><h2 style="margin:6px 0">Visiteurs</h2><span class="help" id="st-note"></span></div>
+    <div id="st-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div></div>
+  <div class="row"><h2 style="margin:6px 0">Articles</h2><span id="list-actions" style="display:flex;gap:8px;flex-wrap:nowrap;align-items:center;justify-content:flex-end;flex:1 1 auto;min-width:0"><button class="primary btn" id="new">+ Nouvel article</button><button class="btn" id="exp" type="button">⬇ Exporter mes articles</button><button class="btn" id="imp" type="button">⬆ Importer</button><input type="file" id="imp-f" accept=".json,application/json" hidden></span></div>
+  <div id="csp-box" class="card" hidden style="margin-bottom:14px"></div>
   <div class="card"><table><thead><tr><th>Titre</th><th>Date</th><th>État</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 
@@ -59,6 +64,13 @@ button.tab.on{background:var(--orange);color:#111}
     <label>Image de l'article <span style="text-transform:none;font-weight:400">(libre de droits, proposée automatiquement d'après le titre)</span></label>
     <div style="display:flex;gap:8px;margin-bottom:8px"><input id="img-q" placeholder="Mot-clé (ex. Victor Wembanyama)" style="flex:1"><button class="btn" id="img-go" type="button">Chercher</button><button class="btn" id="img-none" type="button">Aucune image</button></div>
     <div id="img-msg" class="help"></div><div id="img-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px"></div>
+    <div id="img-focus" hidden style="margin-bottom:12px">
+      <p class="help" style="margin:0 0 6px"><b>Cadrage :</b> clique sur le visage (ou la zone importante) de l'image pour le centrer dans les vignettes.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <div id="if-wrap" style="position:relative;display:inline-block;cursor:crosshair;line-height:0"><img id="if-img" alt="" style="max-width:360px;max-height:260px;border-radius:8px;display:block"><span id="if-dot" style="position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #ff6a13;border-radius:50%;box-shadow:0 0 0 2px #000a;pointer-events:none"></span></div>
+        <div><div class="help" style="margin:0 0 4px">Carte de l'accueil</div><div id="if-card" style="width:260px;height:104px;border-radius:8px"></div><div class="help" style="margin:8px 0 4px">Bannière de l'article</div><div id="if-hero" style="width:260px;height:133px;border-radius:8px"></div></div>
+      </div>
+    </div>
     <div class="grid2"><div><label>Catégorie</label><select id="f-cat"></select></div><div><label>Date</label><input id="f-date" type="date"></div></div>
     <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
     <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
@@ -98,9 +110,27 @@ function show(w){["login","list","editor","news"].forEach(function(i){$("#"+i).h
 async function load(){
   try{var d=await api({action:"list"}); try{sessionStorage.setItem("ltb-admin",pw)}catch(e){}
     $("#rows").innerHTML=d.articles.map(function(a){return '<tr><td><b>'+esc(a.title)+'</b><br><span class="help">/actu/'+esc(a.slug)+'</span></td><td>'+esc(a.date)+'</td><td><span class="tag '+(a.pub?"pub":"")+'">'+(a.pub?"Publié":"Brouillon")+'</span></td><td><button class="btn" data-e="'+esc(a.slug)+'">Modifier</button></td></tr>'}).join("")||'<tr><td colspan="4" class="help">Aucun article.</td></tr>';
-    show("list");say("");if(!d.v||d.v<71)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
+    show("list");say("");loadStats();loadCsp();try{localStorage.setItem("ltb-nocount","1")}catch(e){}if(!d.v||d.v<76)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
   }catch(e){show("login");say(e.message)}
 }
+async function loadStats(){var g=$("#st-grid"),n=$("#st-note");g.innerHTML="";n.textContent="Chargement…";
+  try{var d=await api({action:"stats"});
+    if(!d.configured){n.innerHTML="Compteur non activé : crée la base D1 et son binding <b>DB</b> dans Cloudflare (démarches données avec cette version).";return}
+    if(d.error){n.textContent="Erreur : "+d.error;return}
+    function t(l,v){return '<div style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px"><div class="help" style="margin:0">'+l+'</div><div style="font-size:28px;font-weight:800">'+Number(v).toLocaleString("fr-FR")+'</div></div>'}
+    g.innerHTML=t("Aujourd\'hui",d.day)+t("Ce mois-ci",d.month)+t("Cette année",d.year)+t("Total",d.total);
+    n.textContent="Visites (une par arrivée sur le site) · depuis le "+d.since.split("-").reverse().join("/")
+  }catch(e){n.textContent="Statistiques indisponibles : "+e.message}}
+$("#exp").onclick=async function(){var b=$("#exp");b.disabled=true;b.textContent="Export en cours…";try{var all=[],off=0;for(;;){var d=await api({action:"export",offset:off});all=all.concat(d.items||[]);if(!d.more)break;off=d.next}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,1)],{type:"application/json"}));a.download="lateambasket-articles-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();b.textContent="✔ "+all.length+" article(s) exportés"}catch(e){b.textContent="Erreur : "+e.message}b.disabled=false};
+$("#imp").onclick=function(){$("#imp-f").click()};
+$("#imp-f").onchange=async function(){var f=this.files[0];this.value="";if(!f)return;var list;try{list=JSON.parse(await f.text())}catch(e){alert("Fichier illisible.");return}if(!Array.isArray(list)||!list.length){alert("Aucun article dans ce fichier.");return}
+  if(!confirm("Importer "+list.length+" article(s) ? Les articles qui existent déjà (même adresse) seront remplacés."))return;var ok=0;
+  for(var i=0;i<list.length;i++){var r=list[i];if(!r||!r.title)continue;try{await api({action:"save",article:Object.assign({},r,{sourcesText:(r.sources||[]).map(function(x){return x[0]+" | "+x[1]}).join("\n")})});ok++}catch(e){}}
+  alert(ok+" article(s) importés.");load()};
+async function loadCsp(){try{var d=await api({action:"csp"}),b=$("#csp-box");if(!d.reports||!d.reports.length){b.hidden=true;return}b.hidden=false;
+  b.innerHTML='<div class="row"><b>⚠ '+d.reports.length+' alerte(s) de sécurité (mode test CSP)</b><button class="btn" id="csp-clr" type="button">Effacer</button></div><p class="help">Ressources que la future politique de sécurité bloquerait. À me transmettre avant de la rendre active.</p><pre style="white-space:pre-wrap;font-size:12px">'+d.reports.map(function(x){return esc(x.d+" · "+x.u+" · "+x.p)}).join("\n")+'</pre>';
+  $("#csp-clr").onclick=async function(){await api({action:"csp",clear:true});loadCsp()}}catch(e){}}
 var GAMES=null;
 function gameVal(){var v=$("#f-game").value;if(!v)return null;var p=v.split("|");return{id:+p[0],date:p[1],label:$("#f-game").selectedOptions[0].getAttribute("data-l")||""}}
 function fmtD(d){var m=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];return +d.slice(8)+" "+m[+d.slice(5,7)-1]}
@@ -113,13 +143,17 @@ function setGame(g){var s=$("#f-game"),cur=g?g.id+"|"+g.date:"";
     if(cur&&!has)o+='<option value="'+esc(cur)+'" data-l="'+esc(g.label||"")+'">'+esc(g.label||"Match enregistré")+' · '+fmtD(g.date)+'</option>';
     s.innerHTML=o;s.value=cur})}
 var IMG=null,IMGL=[],imgT=null;
-function imgRender(){var g=$("#img-grid");g.innerHTML=IMGL.map(function(i,n){var on=IMG&&IMG.url===i.url;return '<button type="button" data-n="'+n+'" style="padding:0;border:2px solid '+(on?'#2f7bff':'transparent')+';border-radius:8px;background:#0003;cursor:pointer;overflow:hidden;text-align:left;color:inherit"><img src="'+esc(i.thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:96px;object-fit:cover;display:block"><span class="help" style="display:block;padding:3px 6px;font-size:11px">'+esc(i.src)+' · '+esc(i.credit)+'</span></button>'}).join("")}
-$("#img-grid").onclick=function(e){var b=e.target.closest("button[data-n]");if(!b)return;var i=IMGL[+b.dataset.n];IMG=IMG&&IMG.url===i.url?null:i;imgRender()};
+function focusRender(){var f=$("#img-focus");if(!IMG){f.hidden=true;return}f.hidden=false;var p=IMG.pos||{x:50,y:25};$("#if-img").src=IMG.url;$("#if-dot").style.left=p.x+"%";$("#if-dot").style.top=p.y+"%";
+  var bg='url("'+IMG.url+'") '+p.x+'% '+p.y+'%/cover no-repeat';$("#if-card").style.background=bg;$("#if-hero").style.background=bg}
+$("#if-wrap").onclick=function(e){if(!IMG)return;var r=$("#if-img").getBoundingClientRect();IMG.pos={x:Math.max(0,Math.min(100,Math.round((e.clientX-r.left)/r.width*100))),y:Math.max(0,Math.min(100,Math.round((e.clientY-r.top)/r.height*100)))};focusRender()};
+
+function imgRender(){setTimeout(focusRender,0);var g=$("#img-grid");g.innerHTML=IMGL.map(function(i,n){var on=IMG&&IMG.url===i.url;return '<button type="button" data-n="'+n+'" style="padding:0;border:2px solid '+(on?'#2f7bff':'transparent')+';border-radius:8px;background:#0003;cursor:pointer;overflow:hidden;text-align:left;color:inherit"><img src="'+esc(i.thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:96px;object-fit:cover;display:block"><span class="help" style="display:block;padding:3px 6px;font-size:11px">'+esc(i.src)+' · '+esc(i.credit)+'</span></button>'}).join("")}
+$("#img-grid").onclick=function(e){var b=e.target.closest("button[data-n]");if(!b)return;var i=IMGL[+b.dataset.n];IMG=IMG&&IMG.url===i.url?null:i;if(IMG&&!IMG.pos)IMG.pos={x:50,y:25};imgRender()};
 $("#img-none").onclick=function(){IMG=null;imgRender();$("#img-msg").textContent="Aucune image pour cet article."};
 function imgQuery(t){var m=String(t||"").match(/[A-ZÀ-Ý][\wÀ-ÿ'.-]+(?:\s+[A-ZÀ-Ý][\wÀ-ÿ'.-]+)+/g);return m?m.sort(function(a,b){return b.length-a.length})[0]:String(t||"").split(/\s+/).slice(0,3).join(" ")}
 async function imgSearch(auto){var q=$("#img-q").value.trim();if(!q)return;$("#img-msg").textContent="Recherche en cours…";
   try{var d=await api({action:"images",q:q});IMGL=d.items||[];if(IMG&&!IMGL.some(function(i){return i.url===IMG.url}))IMGL.unshift(IMG);
-    if(auto&&!IMG&&IMGL.length)IMG=IMGL[0];imgRender();
+    if(auto&&!IMG&&IMGL.length){IMG=IMGL[0];IMG.pos=IMG.pos||{x:50,y:25}}imgRender();
     $("#img-msg").textContent=(IMGL.length?IMGL.length+" image(s). Clique sur une miniature pour choisir ou retirer l'image. ":"Aucune image trouvée, essaie un autre mot-clé. ")+(d.errors&&d.errors.length?"⚠ "+d.errors.join(" · "):"")
   }catch(e){$("#img-msg").textContent="Erreur : "+e.message}}
 $("#img-go").onclick=function(){imgSearch(false)};$("#img-q").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();imgSearch(false)}};

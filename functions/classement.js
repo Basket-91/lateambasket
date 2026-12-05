@@ -1,2 +1,3 @@
 import { spa } from "./_lib/spa.js";
-export const onRequestGet = ctx => spa(ctx, { title: "Classement NBA : Ouest et Est — La Team Basket", description: "Le classement NBA en temps réel, conférences Ouest et Est, bilans et pourcentages de victoires.", path: "/classement" });
+import { standings, tableRows, teamList } from "./_lib/ssr.js";
+export const onRequestGet = ctx => spa(ctx, { title: "Classement NBA : Ouest et Est — La Team Basket", description: "Le classement NBA en temps réel, conférences Ouest et Est, bilans et pourcentages de victoires.", path: "/classement", page: "standings", inject: async (h, { request, env }) => { const d = await standings(request, env); return d ? h.replace('<tbody id="east-body"></tbody>', `<tbody id="east-body">${tableRows(d.East)}</tbody>`).replace('<tbody id="west-body"></tbody>', `<tbody id="west-body">${tableRows(d.West)}</tbody>`) : h; } });
