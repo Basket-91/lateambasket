@@ -50,7 +50,7 @@ button.tab.on{background:var(--orange);color:#111}
 <section id="list" hidden>
   <div class="card" id="stats" style="margin-bottom:14px"><div class="row"><h2 style="margin:6px 0">Visiteurs</h2><span class="help" id="st-note"></span></div>
     <div id="st-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div></div>
-  <div class="row"><h2 style="margin:6px 0">Articles</h2><span><button class="btn" id="exp" type="button">⬇ Exporter mes articles</button> <button class="btn" id="imp" type="button">⬆ Importer</button><input type="file" id="imp-f" accept=".json,application/json" hidden> <button class="primary btn" id="new">+ Nouvel article</button></span></div>
+  <div class="row"><h2 style="margin:6px 0">Articles</h2><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end"><button class="primary btn" id="new">+ Nouvel article</button><button class="btn" id="exp" type="button">⬇ Exporter mes articles</button><button class="btn" id="imp" type="button">⬆ Importer</button><input type="file" id="imp-f" accept=".json,application/json" hidden></span></div>
   <div id="csp-box" class="card" hidden style="margin-bottom:14px"></div>
   <div class="card"><table><thead><tr><th>Titre</th><th>Date</th><th>État</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
