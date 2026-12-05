@@ -41,16 +41,30 @@ async function fetchAll() {
   return { items, errors };
 }
 
-// Traduction : un seul appel pour tous les titres, un pour les descriptions (limite de sous-requêtes Cloudflare)
-async function translate(lines) {
-  if (!lines.length) return [];
-  const body = new URLSearchParams({ client: "gtx", sl: "en", tl: "fr", dt: "t", q: lines.join("\n") });
-  const r = await fetch("https://translate.googleapis.com/translate_a/single", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: AbortSignal.timeout(9000) });
+// Traduction gratuite (sans clé) par blocs ; si un bloc revient incomplet, repli ligne par ligne (borné : limite de sous-requêtes)
+async function gtx(text, method) {
+  const prm = { client: "gtx", sl: "en", tl: "fr", dt: "t" };
+  const r = method === "GET"
+    ? await fetch("https://translate.googleapis.com/translate_a/single?" + new URLSearchParams({ ...prm, q: text }), { signal: AbortSignal.timeout(9000) })
+    : await fetch("https://translate.googleapis.com/translate_a/single", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ ...prm, q: text }), signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error("traduction HTTP " + r.status);
   const j = await r.json();
-  const out = ((j && j[0]) || []).map(p => p[0] || "").join("").split("\n");
-  if (out.length !== lines.length) throw new Error("traduction incomplète");
-  return out.map(x => x.trim());
+  return ((j && j[0]) || []).map(p => p[0] || "").join("");
+}
+let lastTrErr = "";
+async function translate(lines) {
+  lastTrErr = ""; if (!lines.length) return [];
+  const out = new Array(lines.length).fill(""), chunks = []; let cur = [], len = 0;
+  lines.forEach((l, i) => { if (len + l.length > 3500 && cur.length) { chunks.push(cur); cur = []; len = 0; } cur.push(i); len += l.length + 1; });
+  if (cur.length) chunks.push(cur);
+  let singles = 0;
+  for (const idx of chunks) {
+    let done = false;
+    try { const t = (await gtx(idx.map(i => lines[i]).join("\n"), "POST")).split("\n"); if (t.length === idx.length) { idx.forEach((i, k) => { out[i] = t[k].trim(); }); done = true; } else lastTrErr = "blocs incomplets"; } catch (e) { lastTrErr = e.message || "erreur"; }
+    if (!done) for (const i of idx) { if (singles++ >= 25) break; try { out[i] = (await gtx(lines[i], "GET")).trim(); } catch (e) { lastTrErr = e.message || "erreur"; } }
+  }
+  if (!out.some(Boolean)) throw new Error("traduction indisponible (" + lastTrErr + ")");
+  return out;
 }
 
 export async function getNews(env, force) {
@@ -75,4 +89,22 @@ export async function getNews(env, force) {
   if (merged.length && kv) { try { await kv.put(KEY, JSON.stringify(out), { expirationTtl: 7200 }); } catch (e) {} }
   else if (prev && !merged.length) return { ...prev, errors: errors.concat(["Sources injoignables : dernière version conservée"]) };
   return out;
+}
+
+/* Texte complet d'un article ESPN (usage privé, pour la veille), traduit en français paragraphe par paragraphe */
+const storyText = html => String(html || "").replace(/<(script|style|figure|aside|iframe)[\s\S]*?<\/\1>/gi, " ").replace(/<\/p>|<br\s*\/?>|<\/h\d>|<\/li>/gi, "¶¶").split("¶¶").map(x => dec(x)).filter(x => x && !/^-{3,}|^see ap.?s full|apnews\.com\/hub/i.test(x));
+export async function getStory(env, url) {
+  let u; try { u = new URL(url); } catch (e) { throw new Error("Adresse invalide"); }
+  if (!/(^|\.)espn\.com$/.test(u.hostname)) throw new Error("Texte complet disponible uniquement pour les articles ESPN");
+  const gid = u.searchParams.get("gameId"), id = (u.pathname.match(/\/id\/(\d+)/) || [])[1];
+  let html = "";
+  if (gid) { const j = await (await get(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${gid}`)).json(); html = (j.article && (j.article.story || j.article.description)) || ""; }
+  else if (id) { const j = await (await get(`https://content.core.api.espn.com/v1/sports/news/${id}`)).json(); const h = (j.headlines && j.headlines[0]) || {}; html = h.story || h.description || ""; }
+  let en = storyText(html);
+  if (!en.length) throw new Error("Texte complet introuvable pour cet article");
+  en[0] = en[0].replace(/^[A-ZÀ-Ý .'-]{3,40}\s*(--|—|–)\s*(—|–|--)?\s*/, "").trim(); // retire « DALLAS -- — »
+  en = en.slice(0, 40);
+  let fr = [], trErr = "";
+  try { fr = await translate(en.map(x => x.slice(0, 1500))); } catch (e) { trErr = e.message || "traduction indisponible"; }
+  return { en, fr, trErr };
 }

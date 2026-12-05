@@ -28,7 +28,8 @@ button.tab.on{background:var(--orange);color:#111}
 .pr.red{background:#4a1a20;color:#ff8a93}.pr.green{background:#123826;color:#5eeaa8}.pr.blue{background:#12304f;color:#7dbbff}.pr.orange{background:#4a2c12;color:#ffb56e}.pr.violet{background:#33214f;color:#c7a3ff}.pr.gold{background:#463a10;color:#f8d466}.pr.teal{background:#0f3b42;color:#63d9e8}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0}
 .ni h3{margin:6px 0 4px;font-size:17px;line-height:1.35}.ni p{margin:4px 0;color:var(--muted);font-size:14.5px}
-.ni .orig{font-size:12.5px;opacity:.7;font-style:italic}.ni .act{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.ni .act a,.ni .act button{font-size:14px;padding:6px 14px}
+.ni .orig{font-size:12.5px;opacity:.7;font-style:italic}.ni .story{background:#0c1424;border-radius:10px;padding:10px 14px;margin-top:10px}.ni .story p{color:var(--text);font-size:14.5px}
+.ni .act{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.ni .act a,.ni .act button{font-size:14px;padding:6px 14px}
 .ni .act a{border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text)}
 </style></head><body><main>
 <h1>Administration</h1><p class="help"><a href="/">← Retour au site</a> · <a href="/actu">Voir les actualités</a></p>
@@ -55,11 +56,27 @@ button.tab.on{background:var(--orange);color:#111}
   <div class="row"><h2 style="margin:6px 0" id="etitle">Nouvel article</h2><button class="btn" id="back">← Liste</button></div>
   <div class="card">
     <label>Titre</label><input id="f-title" maxlength="160">
-    <div class="grid2"><div><label>Catégorie</label><input id="f-cat" placeholder="ANALYSE, GUIDE, RETOUR SUR…" maxlength="24"></div><div><label>Date</label><input id="f-date" type="date"></div></div>
+    <label>Image de l'article <span style="text-transform:none;font-weight:400">(libre de droits, proposée automatiquement d'après le titre)</span></label>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><input id="img-q" placeholder="Mot-clé (ex. Victor Wembanyama)" style="flex:1"><button class="btn" id="img-go" type="button">Chercher</button><button class="btn" id="img-none" type="button">Aucune image</button></div>
+    <div id="img-msg" class="help"></div><div id="img-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px"></div>
+    <div class="grid2"><div><label>Catégorie</label><select id="f-cat"></select></div><div><label>Date</label><input id="f-date" type="date"></div></div>
     <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
     <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
-    <label>Texte de l'article</label><textarea id="f-body"></textarea>
+    <label>Texte de l'article</label>
+    <div style="margin:0 0 6px"><button class="btn" id="tbl-open" type="button">▦ Insérer un tableau</button> <button class="btn" id="vid-open" type="button">▶ Insérer une vidéo</button> <button class="btn" id="img-ins" type="button">🖼 Insérer l'image sélectionnée</button></div>
+    <div id="vid-box" hidden style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px;margin-bottom:10px">
+      <p class="help" style="margin:0 0 6px">Colle l'adresse d'une vidéo <b>YouTube</b> ou <b>Vimeo</b> (lecteur intégré dans l'article), ou d'un post <b>Instagram, TikTok, X, Facebook…</b> (bouton « Voir la vidéo sur … » qui ouvre le lien).</p>
+      <input id="vid-src" placeholder="https://www.youtube.com/watch?v=…" style="width:100%">
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="vid-ins" type="button">Insérer dans l'article</button><button class="btn" id="vid-x" type="button">Annuler</button></div>
+    </div>
+    <div id="tbl-box" hidden style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px;margin-bottom:10px">
+      <p class="help" style="margin:0 0 6px"><b>Comment faire :</b> sélectionne ton tableau dans Excel, Google Sheets, Word ou une page web, copie-le (Ctrl+C), puis colle-le ici (Ctrl+V). La première ligne devient l'en-tête.</p>
+      <textarea id="tbl-src" style="min-height:130px;font-family:inherit" placeholder="Colle ton tableau ici…"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="tbl-ins" type="button">Insérer dans l'article</button><button class="btn" id="tbl-x" type="button">Annuler</button></div>
+    </div>
+    <textarea id="f-body"></textarea>
     <p class="help">Écriture simple : <code>## Titre de section</code> · <code>**gras**</code> · <code>*italique*</code> · <code>- liste</code> (une ligne par puce) · <code>[texte du lien](https://…)</code> · laisse une ligne vide entre deux paragraphes.</p>
+    <label>Statistiques d'un match <span style="text-transform:none;font-weight:400">(affichées en bas de l'article)</span></label><select id="f-game"><option value="">Aucun match</option></select>
     <label>Sources <span style="text-transform:none;font-weight:400">(une par ligne : Titre | https://adresse)</span></label><textarea id="f-src" style="min-height:80px;font-family:inherit"></textarea>
     <label>Publication</label><select id="f-pub"><option value="1">Publié</option><option value="0">Brouillon (invisible)</option></select>
     <div class="row" style="margin-top:16px"><button class="btn" id="prev">Aperçu</button><button class="primary btn" id="save">Enregistrer</button><button class="danger btn" id="del" hidden>Supprimer</button></div>
@@ -71,6 +88,9 @@ button.tab.on{background:var(--orange);color:#111}
 (function(){
 var $=function(s){return document.querySelector(s)}, pw=""; try{pw=sessionStorage.getItem("ltb-admin")||""}catch(e){}
 var editing=null;
+var CATS=["ACTU","AVANT-MATCH","RETOUR SUR","ANALYSE","EXPLICATION","GUIDE","PORTRAIT","TRADE","BLESSURE","FRANÇAIS","NBA CUP","PLAYOFFS","PALMARÈS","RECORD","DRAFT","OÙ REGARDER"];
+function setCat(v){var s=$("#f-cat");v=(v||"ACTU").toUpperCase();s.innerHTML=CATS.concat(CATS.indexOf(v)<0?[v]:[]).map(function(c){return '<option'+(c===v?' selected':'')+'>'+c+'</option>'}).join("");s.value=v}
+setCat("ACTU");
 function say(t,ok){$("#msg").innerHTML=t?'<div class="msg '+(ok?"ok":"err")+'">'+t+'</div>':""; if(t)window.scrollTo(0,0)}
 async function api(o){var r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json","x-admin-password":pw},body:JSON.stringify(o)});var d={};try{d=await r.json()}catch(e){} if(!r.ok)throw new Error(d.error||("Erreur "+r.status));return d}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -78,19 +98,55 @@ function show(w){["login","list","editor","news"].forEach(function(i){$("#"+i).h
 async function load(){
   try{var d=await api({action:"list"}); try{sessionStorage.setItem("ltb-admin",pw)}catch(e){}
     $("#rows").innerHTML=d.articles.map(function(a){return '<tr><td><b>'+esc(a.title)+'</b><br><span class="help">/actu/'+esc(a.slug)+'</span></td><td>'+esc(a.date)+'</td><td><span class="tag '+(a.pub?"pub":"")+'">'+(a.pub?"Publié":"Brouillon")+'</span></td><td><button class="btn" data-e="'+esc(a.slug)+'">Modifier</button></td></tr>'}).join("")||'<tr><td colspan="4" class="help">Aucun article.</td></tr>';
-    show("list");say("");
+    show("list");say("");if(!d.v||d.v<67)say("⚠ Les fichiers du dossier functions ne sont pas à jour sur GitHub (version du serveur : "+(d.v||"ancienne")+"). Les images, vidéos et tableaux ne s'afficheront pas tant que le dossier functions n'est pas remplacé.");
   }catch(e){show("login");say(e.message)}
 }
+var GAMES=null;
+function gameVal(){var v=$("#f-game").value;if(!v)return null;var p=v.split("|");return{id:+p[0],date:p[1],label:$("#f-game").selectedOptions[0].getAttribute("data-l")||""}}
+function fmtD(d){var m=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];return +d.slice(8)+" "+m[+d.slice(5,7)-1]}
+async function loadGames(){if(GAMES)return GAMES;var out=[],t=Date.now();var st=new Date(t-9*864e5).toISOString().slice(0,10),en=new Date(t+864e5).toISOString().slice(0,10);
+  try{var r=await fetch("/api/nba?path=games&start_date="+st+"&end_date="+en+"&per_page=100");var j=await r.json();out=(j.data||[]).filter(function(g){return /final/i.test(g.status||"")}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.id-a.id})}catch(e){}
+  return GAMES=out}
+function setGame(g){var s=$("#f-game"),cur=g?g.id+"|"+g.date:"";
+  loadGames().then(function(list){var o='<option value="">Aucun match</option>',has=false;
+    list.forEach(function(x){var d=String(x.date).slice(0,10),v=x.id+"|"+d,l=x.visitor_team.full_name+" "+x.visitor_team_score+" – "+x.home_team_score+" "+x.home_team.full_name+" · "+fmtD(d);if(v===cur)has=true;o+='<option value="'+v+'" data-l="'+esc(x.visitor_team.full_name+" – "+x.home_team.full_name)+'">'+esc(l)+'</option>'});
+    if(cur&&!has)o+='<option value="'+esc(cur)+'" data-l="'+esc(g.label||"")+'">'+esc(g.label||"Match enregistré")+' · '+fmtD(g.date)+'</option>';
+    s.innerHTML=o;s.value=cur})}
+var IMG=null,IMGL=[],imgT=null;
+function imgRender(){var g=$("#img-grid");g.innerHTML=IMGL.map(function(i,n){var on=IMG&&IMG.url===i.url;return '<button type="button" data-n="'+n+'" style="padding:0;border:2px solid '+(on?'#2f7bff':'transparent')+';border-radius:8px;background:#0003;cursor:pointer;overflow:hidden;text-align:left;color:inherit"><img src="'+esc(i.thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:96px;object-fit:cover;display:block"><span class="help" style="display:block;padding:3px 6px;font-size:11px">'+esc(i.src)+' · '+esc(i.credit)+'</span></button>'}).join("")}
+$("#img-grid").onclick=function(e){var b=e.target.closest("button[data-n]");if(!b)return;var i=IMGL[+b.dataset.n];IMG=IMG&&IMG.url===i.url?null:i;imgRender()};
+$("#img-none").onclick=function(){IMG=null;imgRender();$("#img-msg").textContent="Aucune image pour cet article."};
+function imgQuery(t){var m=String(t||"").match(/[A-ZÀ-Ý][\wÀ-ÿ'.-]+(?:\s+[A-ZÀ-Ý][\wÀ-ÿ'.-]+)+/g);return m?m.sort(function(a,b){return b.length-a.length})[0]:String(t||"").split(/\s+/).slice(0,3).join(" ")}
+async function imgSearch(auto){var q=$("#img-q").value.trim();if(!q)return;$("#img-msg").textContent="Recherche en cours…";
+  try{var d=await api({action:"images",q:q});IMGL=d.items||[];if(IMG&&!IMGL.some(function(i){return i.url===IMG.url}))IMGL.unshift(IMG);
+    if(auto&&!IMG&&IMGL.length)IMG=IMGL[0];imgRender();
+    $("#img-msg").textContent=(IMGL.length?IMGL.length+" image(s). Clique sur une miniature pour choisir ou retirer l'image. ":"Aucune image trouvée, essaie un autre mot-clé. ")+(d.errors&&d.errors.length?"⚠ "+d.errors.join(" · "):"")
+  }catch(e){$("#img-msg").textContent="Erreur : "+e.message}}
+$("#img-go").onclick=function(){imgSearch(false)};$("#img-q").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();imgSearch(false)}};
+function imgAuto(){clearTimeout(imgT);if(IMG||editing)return;var t=$("#f-title").value;if(t.trim().length<8)return;imgT=setTimeout(function(){$("#img-q").value=imgQuery(t);imgSearch(true)},700)}
+$("#f-title").addEventListener("input",imgAuto);
+function imgFill(a){IMG=a&&a.img||null;IMGL=IMG?[IMG]:[];$("#img-q").value=a?imgQuery(a.title):"";$("#img-msg").textContent="";imgRender();if(a)return;}
 function fill(a){editing=a&&a.slug||null;$("#etitle").textContent=a?"Modifier l'article":"Nouvel article";
-  $("#f-title").value=a?a.title:"";$("#f-cat").value=a?a.cat:"";$("#f-date").value=a?a.date:new Date().toISOString().slice(0,10);
+  $("#f-title").value=a?a.title:"";setCat(a?a.cat:"ACTU");$("#f-date").value=a?a.date:new Date().toISOString().slice(0,10);
   $("#f-slug").value=a?a.slug:"";$("#f-slug").disabled=!!a;$("#f-desc").value=a?a.desc:"";$("#f-body").value=a?a.body:"";
-  $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";
+  $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";setGame(a&&a.game);imgFill(a);
   $("#del").hidden=!a;$("#preview").hidden=true;show("editor");window.scrollTo(0,0)}
+function insBlock(text){var b=$("#f-body"),p=b.selectionStart||0,v=b.value,pre=v.slice(0,p),post=v.slice(p);b.value=pre+(pre&&!/\n\n$/.test(pre)?(/\n$/.test(pre)?"\n":"\n\n"):"")+text+"\n\n"+post;b.focus()}
+$("#vid-open").onclick=function(){$("#vid-box").hidden=false;$("#vid-src").focus()};$("#vid-x").onclick=function(){$("#vid-box").hidden=true;$("#vid-src").value=""};
+$("#vid-ins").onclick=function(){var u=$("#vid-src").value.trim();if(!/^https?:\/\//.test(u)){alert("Colle une adresse complète commençant par https://");return}insBlock("@[video]("+u+")");$("#vid-box").hidden=true;$("#vid-src").value=""};
+$("#img-ins").onclick=function(){if(!IMG){alert("Choisis d'abord une image (clique sur une miniature).");return}var cap="Photo : "+IMG.credit+" · "+IMG.src+(IMG.src!=="Pexels"&&IMG.lic?" · "+IMG.lic:"");insBlock("!["+cap.replace(/[\[\]]/g,"")+"]("+IMG.url+")")};
+$("#tbl-open").onclick=function(){$("#tbl-box").hidden=false;$("#tbl-src").focus()};$("#tbl-x").onclick=function(){$("#tbl-box").hidden=true;$("#tbl-src").value=""};
+$("#tbl-ins").onclick=function(){var t=$("#tbl-src").value.replace(/\r/g,"").split("\n").filter(function(l){return l.trim()});if(!t.length)return;
+  var rows=t.map(function(l){var c=l.indexOf("\t")>=0?l.split("\t"):l.indexOf("|")>=0?l.replace(/^\s*\||\|\s*$/g,"").split("|"):l.trim().split(/\s{2,}/);return c.map(function(x){return x.trim().replace(/\|/g,"/")})});
+  var n=Math.max.apply(null,rows.map(function(r){return r.length}));rows=rows.filter(function(r){return !r.every(function(c){return /^:?-{2,}:?$/.test(c)})});
+  var md=rows.map(function(r){while(r.length<n)r.push("");return "| "+r.join(" | ")+" |"});md.splice(1,0,"|"+new Array(n+1).join("---|"));
+  var b=$("#f-body"),p=b.selectionStart||0,v=b.value,pre=v.slice(0,p),post=v.slice(p),ins=(pre&&!/\n\n$/.test(pre)?(/\n$/.test(pre)?"\n":"\n\n"):"")+md.join("\n")+"\n\n";
+  b.value=pre+ins+post;$("#tbl-box").hidden=true;$("#tbl-src").value="";b.focus()};
 $("#go").onclick=function(){pw=$("#pw").value;load()};$("#pw").onkeydown=function(e){if(e.key==="Enter")$("#go").click()};
 $("#new").onclick=function(){fill(null)};$("#back").onclick=load;
 $("#rows").onclick=async function(e){var s=e.target.getAttribute&&e.target.getAttribute("data-e");if(!s)return;try{var d=await api({action:"get",slug:s});fill(d.article)}catch(x){say(x.message)}};
 $("#prev").onclick=async function(){try{var d=await api({action:"preview",body:$("#f-body").value});$("#preview").innerHTML="<h1>"+esc($("#f-title").value)+"</h1>"+d.html;$("#preview").hidden=false;$("#preview").scrollIntoView({behavior:"smooth"})}catch(x){say(x.message)}};
-$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,pub:$("#f-pub").value==="1"}});await load();say('Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
+$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,img:IMG,game:gameVal(),pub:$("#f-pub").value==="1"}});await load();say((IMG&&!d.img?"⚠ Le serveur n\'a PAS enregistré l\'image : les fichiers du dossier functions ne sont pas à jour sur GitHub. ":"")+'Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
 $("#del").onclick=async function(){if(!editing||!confirm("Supprimer définitivement cet article ?"))return;try{await api({action:"delete",slug:editing});await load();say("Article supprimé.",true)}catch(x){say(x.message)}};
 /* ---- Dernières news ---- */
 var newsT=null,newsData=null;
@@ -117,7 +173,7 @@ function renderNews(){
   $("#n-e").innerHTML=(newsData.errors||[]).map(function(e){return '<div class="msg err">'+esc(e)+'</div>'}).join("");
   $("#n-s").textContent=L.length+" news · mis à jour à "+new Date(newsData.t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
   $("#n-l").innerHTML=L.map(function(x,i){var T=x.fr||x.title;
-    return '<div class="ni'+(x.p.length?' '+x.p[0].c:'')+'"><div class="meta"><span class="tag">'+esc(x.src)+'</span><span>'+hhmm(x.t)+'</span>'+x.p.slice(0,3).map(function(q){return '<span class="pr '+q.c+'">'+esc(q.l)+'</span>'}).join('')+'</div><h3>'+esc(T)+'</h3>'+(x.frDesc||x.desc?'<p>'+esc(x.frDesc||x.desc)+'</p>':'')+(x.fr&&x.fr!==x.title?'<p class="orig">'+esc(x.title)+'</p>':'')+'<div class="act"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a><button class="btn" data-w="'+i+'">Rédiger un article</button></div></div>'}).join("")||'<p class="help">Aucune news pour le moment.</p>';
+    return '<div class="ni'+(x.p.length?' '+x.p[0].c:'')+'"><div class="meta"><span class="tag">'+esc(x.src)+'</span><span>'+hhmm(x.t)+'</span>'+x.p.slice(0,3).map(function(q){return '<span class="pr '+q.c+'">'+esc(q.l)+'</span>'}).join('')+'</div><h3>'+esc(T)+'</h3>'+(x.frDesc||x.desc?'<p>'+esc(x.frDesc||x.desc)+'</p>':'')+(x.fr&&x.fr!==x.title?'<p class="orig">'+esc(x.title)+'</p>':'')+'<div class="act"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a>'+(/espn\.com/.test(x.url)?'<button class="btn" data-s="'+i+'">Texte complet</button>':'')+'<button class="btn" data-w="'+i+'">Rédiger un article</button></div><div id="st'+i+'"></div></div>'}).join("")||'<p class="help">Aucune news pour le moment.</p>';
   $("#n-l").__items=L;
 }
 async function loadNews(force){
@@ -125,8 +181,22 @@ async function loadNews(force){
 }
 function openNews(){show("news");loadNews(false);stopNews();newsT=setInterval(function(){loadNews(false)},600000)}
 $("#n-f").onchange=renderNews;$("#n-m").onchange=renderNews;$("#n-r").onclick=function(){loadNews(true)};
-$("#n-l").onclick=function(e){var i=e.target.getAttribute&&e.target.getAttribute("data-w");if(i==null)return;var x=$("#n-l").__items[+i];
-  fill(null);$("#f-title").value=x.fr||x.title;$("#f-desc").value=x.frDesc||x.desc||"";$("#f-src").value=x.src.replace(/^Insider · /,"")+" | "+x.url;$("#f-body").value="## Ce qu'il faut retenir\n\n"+(x.frDesc||x.desc||"")+"\n\n## Notre analyse\n\n";$("#f-pub").value="0"};
+var CATMAP={"Wembanyama / Kobe":"ACTU","Blessure / retour":"BLESSURE","Trade / contrat":"TRADE","NBA Cup":"NBA CUP","Playoffs":"PLAYOFFS","Français":"FRANÇAIS","Sanction / polémique":"ACTU","Palmarès":"PALMARÈS","Record":"RECORD","Draft / jeunes":"DRAFT"};
+async function getStoryFR(x){try{return await api({action:"story",url:x.url})}catch(e){return null}}
+function sentences(t,n){var m=t.match(/[^.!?]+[.!?]+(\s|$)/g)||[t],o="";for(var i=0;i<m.length&&i<n;i++){if((o+m[i]).length>300&&o)break;o+=m[i]}o=o.trim();return o.length>300?o.slice(0,o.lastIndexOf(" ",297))+"…":o}
+$("#n-l").onclick=async function(e){var t=e.target,i=t.getAttribute&&t.getAttribute("data-w"),k=t.getAttribute&&t.getAttribute("data-s");
+  if(k!=null){var x0=$("#n-l").__items[+k],box=document.getElementById("st"+k);t.textContent="Chargement…";var d0=await getStoryFR(x0);t.textContent="Texte complet";
+    box.innerHTML=d0?'<div class="story">'+(d0.fr&&d0.fr.length?d0.fr:d0.en).map(function(p){return '<p>'+esc(p)+'</p>'}).join("")+'<p class="orig">'+(d0.fr&&d0.fr.length?"Texte de veille traduit automatiquement : à réécrire avec tes propres mots avant publication.":"Traduction indisponible"+(d0.trErr?" ("+esc(d0.trErr)+")":"")+" : texte original affiché.")+'</p></div>':'<p class="help">Texte complet indisponible pour cette source.</p>';return}
+  if(i==null)return;var x=$("#n-l").__items[+i];t.textContent="Chargement…";
+  var d=/espn\.com/.test(x.url)?await getStoryFR(x):null;t.textContent="Rédiger un article";
+  var paras=d?(d.fr&&d.fr.length?d.fr:d.en):[(x.frDesc||x.desc||"").replace(/^[A-ZÀ-Ý .'-]{3,40}\s*(--|—|–)\s*(—|–|--)?\s*/,"")];
+  var lede=(paras[0]||"").replace(/^[—–-]\s*/,"");
+  fill(null);$("#f-title").value=x.fr||x.title;imgAuto();
+  $("#f-desc").value=sentences(paras.slice(0,2).join(" ").replace(/^[—–-]\s*/,""),2);
+  $("#f-src").value=x.src.replace(/^Insider · /,"")+" | "+x.url;
+  $("#f-body").value="## Ce qu'il faut retenir\n\n"+paras.join("\n\n")+"\n\n## Notre analyse\n\n";
+  var c=(x.p&&x.p.length&&CATMAP[x.p[0].l])||"ACTU";setCat(c);$("#f-pub").value="0";
+  if(d&&!(d.fr&&d.fr.length))say("Traduction automatique indisponible"+(d.trErr?" ("+esc(d.trErr)+")":"")+" : le texte est en anglais.");};
 $("#tabs").onclick=function(e){var t=e.target.getAttribute&&e.target.getAttribute("data-t");if(t==="news")openNews();else if(t==="list")load()};
 if(pw)load();
 })();

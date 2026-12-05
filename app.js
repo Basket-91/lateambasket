@@ -316,7 +316,7 @@ function showTop() {
 }
 async function showNews() {
   const box = $("#news-grid");
-  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art">${["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
+  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art${n.img ? " has-img" : ""}"${n.img ? ` style="background-image:url('${esc(n.img)}')"` : ""}>${n.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
 }
 
 /* ---------- Feuille de match ---------- */
@@ -326,7 +326,7 @@ function sortRows(players, starters) {
   return [...played.filter(st), ...played.filter(p => !st(p)).sort((x, y) => y.min - x.min)].map(p => ({ ...p, starter: st(p) }));
 }
 const evalScore = p => (p.pts + p.reb + p.ast + p.stl + p.blk) - ((p.fga - p.fgm) + (p.fta - p.ftm) + p.tov);
-const pctTxt = (m, a) => `${m}/${a} (${a ? Math.round(100 * m / a) : 0}%)`;
+const pctTxt = (m, a) => `${m}/${a} <span class="pc">(${a ? Math.round(100 * m / a) : 0}%)</span>`;
 const pmCell = v => `<td class="${v > 0 ? "pm-pos" : v < 0 ? "pm-neg" : "dim"}">${v > 0 ? "+" : ""}${v}</td>`;
 function teamTable(full, score, players, starters, ab, win) {
   const rows = sortRows(players, starters);
@@ -763,8 +763,8 @@ function bracketTree(series, y) {
   return `<div class="bk-fit"><div class="bk-titles"><span>Conférence ${confL}</span><span>Conférence ${confR}</span></div><div class="bk-wrap"><div class="bk-side">${lr ? bkNode(lr, byRT) : ""}</div><div class="bk-link"></div><div class="bk-final"><div class="bk-champ">${done ? "Champions NBA " + y : "Finales NBA " + y}</div>${champ ? `<div class="bk-cn">${esc(champ.full_name)}</div>` : ""}<div class="bk-gold" data-series="${fin.key}" title="Voir les matchs de la finale"><small>FINALES NBA</small>${bkTeam(fin, fin.ids[0])}${bkTeam(fin, fin.ids[1])}</div>${mvp ? `<div class="bk-mvp">MVP des finales : <span>${esc(mvp)}</span></div>` : ""}</div><div class="bk-link"></div><div class="bk-side rev">${rr ? bkNode(rr, byRT) : ""}</div></div></div>`;
 }
 /* Adapte le tableau à la largeur disponible (réduction jusqu'à 60 %, défilement horizontal en dessous) */
-function fitBracket() {
-  const box = $("#bracket"), fit = box && box.querySelector(".bk-fit"); if (!fit) return;
+function fitBracket(sel) {
+  const box = $(typeof sel === "string" ? sel : "#bracket"), fit = box && box.querySelector(".bk-fit"); if (!fit) return;
   const wrap = fit.querySelector(".bk-wrap"), avail = box.clientWidth; if (!wrap || !avail) return;
   fit.style.transform = ""; fit.style.width = ""; fit.style.marginLeft = ""; box.style.height = "";
   const w = wrap.offsetWidth, k = Math.max(0.6, Math.min(1, avail / w));
@@ -801,10 +801,72 @@ async function showPlayoffs() {
   }).join("");
 }
 
+
+/* ---------- NBA Cup ---------- */
+const cupState = { data: null, token: 0 };
+async function loadCupData() {
+  if (cupState.data) return cupState.data;
+  try { const r = await fetch("/cup.json"); cupState.data = await r.json(); } catch (e) { cupState.data = { teams: {}, editions: {} }; }
+  return cupState.data;
+}
+const cupName = ab => (ab && cupState.data.teams[ab]) || ab || "À déterminer";
+const cupDM = d => d ? new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(d + "T12:00:00Z")) : "";
+const etDay = d => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+const cupWinner = n => n && n.fin ? (n.sa > n.sb ? n.a : n.b) : null;
+function cupNodes(ed) { return { E1: ed.east.qf[0], E2: ed.east.qf[1], ES: ed.east.sf, W1: ed.west.qf[0], W2: ed.west.qf[1], WS: ed.west.sf, F: ed.final }; }
+function cupLink(N) { N.ES.a = cupWinner(N.E1); N.ES.b = cupWinner(N.E2); N.WS.a = cupWinner(N.W1); N.WS.b = cupWinner(N.W2); N.F.a = cupWinner(N.ES); N.F.b = cupWinner(N.WS); }
+/* Édition en cours : résultats conservés côté serveur (KV) via /api/cup, identiques et rapides pour tous les visiteurs */
+async function cupResolveCurrent(ed) {
+  const N = cupNodes(ed), order = ["E1", "E2", "W1", "W2", "ES", "WS", "F"];
+  let d = { res: {}, live: {} };
+  try { const r = await fetch("/api/cup"); if (r.ok) d = await r.json(); } catch (e) {}
+  const put = (n, c, fin) => { Object.assign(n, { sa: c.sa, sb: c.sb, id: c.id, fin }); if (!fin) n.live = true; if (c.raw) { try { state.gameIndex.set(c.id, normGame(c.raw)); } catch (e) {} } };
+  order.forEach(k => { cupLink(N); const n = N[k], c = d.res && d.res[k], l = d.live && d.live[k]; if (c) put(n, c, true); else if (l && n.a && n.b) put(n, l, false); });
+  cupLink(N);
+}
+const cupT = (n, s) => {
+  const ab = n[s], sc = n[s === "a" ? "sa" : "sb"], sd = n.seeds && n.seeds[s === "a" ? 0 : 1], win = n.fin && ((n.sa > n.sb) === (s === "a"));
+  return `<div class="bk-t${win ? " win" : ""}${ab ? "" : " tbd"}">${ab ? dot(ab) : '<i class="dot"></i>'}<span>${sd ? `<small class="sd">${sd}</small>` : ""}${esc(cupName(ab))}</span><b>${sc != null ? sc : ""}</b></div>`;
+};
+const cupLabel = n => n.when || cupDM(n.date || (n.dates && n.dates[0]));
+const cupCard = n => `<div class="bk-card"${n.id ? ` data-game="${n.id}" title="Voir la feuille de match"` : ""}>${cupT(n, "a")}${cupT(n, "b")}<div class="bk-d">${esc(cupLabel(n))}${n.live ? ' · <b class="live-label">EN DIRECT</b>' : ""}</div></div>`;
+const cupSide = (c, rev) => `<div class="bk-side${rev ? " rev" : ""}"><div class="bk-node"><div class="bk-kids">${c.qf.map(q => `<div class="bk-kid"><div class="bk-node">${cupCard(q)}</div></div>`).join("")}</div>${cupCard(c.sf)}</div></div>`;
+function cupBracket(ed) {
+  const f = ed.final, champ = cupWinner(f);
+  return `<div class="bk-fit"><div class="bk-titles"><span>Conférence Est</span><span>Conférence Ouest</span></div><div class="bk-wrap">${cupSide(ed.east, false)}<div class="bk-link"></div><div class="bk-final"><div class="bk-champ">${champ ? "Vainqueur NBA Cup " + esc(ed.label) : "Finale NBA Cup " + esc(ed.label)}</div>${champ ? `<div class="bk-cn">${esc(cupName(champ))}</div>` : ""}<div class="bk-gold"${f.id ? ` data-game="${f.id}" title="Voir la feuille de match"` : ""}><small>FINALE</small>${cupT(f, "a")}${cupT(f, "b")}</div><div class="bk-d bare">${esc(cupLabel(f))}${f.place ? " · " + esc(f.place) : ""}</div>${ed.mvp ? `<div class="bk-mvp">MVP du tournoi : <span>${esc(ed.mvp)}</span></div>` : ""}</div><div class="bk-link"></div>${cupSide(ed.west, true)}</div></div>`;
+}
+function cupDetail(ed) {
+  const rows = [["Quart de finale · Est", ed.east.qf[0]], ["Quart de finale · Est", ed.east.qf[1]], ["Quart de finale · Ouest", ed.west.qf[0]], ["Quart de finale · Ouest", ed.west.qf[1]], ["Demi-finale · Est", ed.east.sf], ["Demi-finale · Ouest", ed.west.sf], ["Finale", ed.final]];
+  const tm = (n, s) => `${n[s] ? dot(n[s]) + " " : ""}${esc(cupName(n[s]))}`;
+  return `<div class="table-wrap"><table><thead><tr><th>Tour</th><th>Date</th><th>Match</th><th>Score</th><th>Lieu</th></tr></thead><tbody>${rows.map(([r, n]) => `<tr${n.id ? ` class="pl-row" data-game="${n.id}" tabindex="0"` : ""}><td>${r}</td><td>${esc(cupLabel(n))}</td><td>${tm(n, "a")} – ${tm(n, "b")}</td><td>${n.sa != null ? `<b>${n.sa} – ${n.sb}</b>` : "—"}</td><td>${esc(n.place || "")}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function cupHistory(data, cur) {
+  const keys = Object.keys(data.editions).sort().reverse();
+  return `<div class="table-wrap"><table><thead><tr><th>Édition</th><th>Champion</th><th>Finaliste</th><th>Score</th><th>MVP</th><th>Lieu</th></tr></thead><tbody>${keys.map(k => {
+    const e = data.editions[k], f = e.final, w = e.champion, lo = w ? (f.a === w ? f.b : f.a) : null, sc = w ? (f.a === w ? `${f.sa} – ${f.sb}` : `${f.sb} – ${f.sa}`) : "—";
+    return `<tr class="pl-row${k === cur ? " active-ed" : ""}" data-ed="${k}" tabindex="0"><td><b>${esc(e.label)}</b> <span class="muted">${esc(e.name)}</span></td><td>${w ? dot(w) + " " + esc(cupName(w)) : '<span class="muted">En cours</span>'}</td><td>${lo ? dot(lo) + " " + esc(cupName(lo)) : "—"}</td><td>${sc}</td><td>${esc(e.mvp || "—")}</td><td>${esc(f.place || "")}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+async function showCup() {
+  const token = ++cupState.token, data = await loadCupData(), sel = $("#cup-year");
+  const keys = Object.keys(data.editions).sort().reverse();
+  if (!sel.options.length) sel.innerHTML = keys.map(k => { const e = data.editions[k]; return `<option value="${k}">${esc(e.label)} · ${esc(e.name)}${e.current ? " (en cours)" : ""}</option>`; }).join("");
+  const key = sel.value || keys[0], ed = JSON.parse(JSON.stringify(data.editions[key]));
+  if (ed.current) { $("#cup-bracket").innerHTML = '<div class="loading">Chargement du tableau…</div>'; try { await cupResolveCurrent(ed); } catch (e) {} if (token !== cupState.token) return; }
+  const done = !!cupWinner(ed.final);
+  $("#cup-note").textContent = ed.current ? (done ? "Édition terminée." : "Édition en cours : le tableau se complète au fil des matchs. Clique sur un match terminé pour sa feuille de match.") : `Édition ${ed.label} (${ed.name}) : données conservées, résultats définitifs.`;
+  $("#cup-bracket").innerHTML = cupBracket(ed); $("#cup-detail").innerHTML = cupDetail(ed); $("#cup-history").innerHTML = cupHistory(data, key);
+  fitBracket("#cup-bracket");
+}
+function cupClick(e) {
+  const g = e.target.closest("[data-game]"); if (g && g.dataset.game) { openGame(+g.dataset.game); return; }
+  const r = e.target.closest("[data-ed]"); if (r) { $("#cup-year").value = r.dataset.ed; showCup(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+}
+
 /* ---------- Navigation, thème, rafraîchissement ---------- */
-const LOADERS = { calendar: () => showCalendar(), teams: () => showTeams(), players: () => showPlayers(), stats: () => showLeaders(), standings: () => showStandings(), playoffs: () => showPlayoffs() };
-const ROUTES = { home: "/", calendar: "/calendrier", teams: "/equipes", players: "/joueurs", stats: "/statistiques", standings: "/classement", playoffs: "/playoffs" };
-const PAGE_TITLE = { home: "La Team Basket — L'actu NBA, au quotidien", calendar: "Calendrier NBA — La Team Basket", teams: "Équipes NBA — La Team Basket", players: "Joueurs NBA : statistiques de la saison — La Team Basket", stats: "Statistiques NBA — La Team Basket", standings: "Classement NBA — La Team Basket", playoffs: "Playoffs NBA — La Team Basket" };
+const LOADERS = { cup: () => showCup(), calendar: () => showCalendar(), teams: () => showTeams(), players: () => showPlayers(), stats: () => showLeaders(), standings: () => showStandings(), playoffs: () => showPlayoffs() };
+const ROUTES = { home: "/", calendar: "/calendrier", teams: "/equipes", players: "/joueurs", stats: "/statistiques", standings: "/classement", playoffs: "/playoffs", cup: "/nba-cup" };
+const PAGE_TITLE = { home: "La Team Basket — L'actu NBA, au quotidien", calendar: "Calendrier NBA — La Team Basket", teams: "Équipes NBA — La Team Basket", players: "Joueurs NBA : statistiques de la saison — La Team Basket", stats: "Statistiques NBA — La Team Basket", standings: "Classement NBA — La Team Basket", cup: "NBA Cup : tableau, résultats et palmarès — La Team Basket", playoffs: "Playoffs NBA — La Team Basket" };
 const pageFromPath = p => Object.keys(ROUTES).find(k => ROUTES[k] === (p.length > 1 ? p.replace(/\/+$/, "") : p)) || "home";
 function navigate(page, opts = {}) {
   if (!ROUTES[page]) page = "home";
@@ -853,7 +915,25 @@ function tick() {
   const m = String(Math.floor(Math.max(0, state.countdown) / 60)).padStart(2, "0"), s = String(Math.max(0, state.countdown) % 60).padStart(2, "0");
   $("#refresh-label").textContent = `Actualisation dans ${m}:${s}`;
 }
+/* Statistiques d'un match en bas d'un article (choisi dans l'administration) */
+async function initArticleBox() {
+  const box = $("#article-box"); if (!box) return;
+  const id = +box.dataset.game, date = box.dataset.date, wrap = box.querySelector(".ab-body"), note = box.querySelector(".modal-note");
+  let g = null;
+  try {
+    const d = await nba("games", { start_date: date, end_date: date, per_page: 100 });
+    const raw = (d.data || []).find(r => r.id === id); if (!raw) { box.hidden = true; return; }
+    g = normGame(raw); state.gameIndex.set(g.id, g);
+    if (!g.final && !g.live) { note.textContent = "Match à venir : les statistiques seront disponibles après la rencontre."; wrap.innerHTML = ""; return; }
+    const c = await getBox(g);
+    if (!c) { wrap.innerHTML = boxFallback(g); note.textContent = "Les statistiques détaillées de ce match ne sont pas disponibles pour le moment."; return; }
+    const starters = await getStarters(g, c), m = c.match;
+    wrap.innerHTML = boxSummary(g, m, c) + teamTable(m.awayTeam.displayName || g.away, g.a, c.box.away.players, starters, g.away, g.a > g.h) + teamTable(m.homeTeam.displayName || g.home, g.h, c.box.home.players, starters, g.home, g.h > g.a);
+    note.textContent = c.ready ? "" : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
+  } catch (e) { note.textContent = "Statistiques détaillées indisponibles pour le moment."; wrap.innerHTML = g && g.final ? boxFallback(g) : ""; }
+}
 function initSsr() {
+  initArticleBox();
   $("#ticker-track").innerHTML = '<div class="empty-state">Chargement des scores…</div>';
   state.tickerMode = "results";
   $$(".ticker-tab").forEach(b => b.addEventListener("click", () => { state.tickerMode = b.dataset.ticker; showTicker(); }));
@@ -912,7 +992,9 @@ function init() {
   $("#series-close").onclick = () => $("#series-modal").close();
   $("#series-body").addEventListener("click", openFrom);
   $("#bracket").addEventListener("click", e => { const c = e.target.closest("[data-series]"); if (c) openSeries(c.dataset.series); });
-  window.addEventListener("resize", () => { clearTimeout(state.fitT); state.fitT = setTimeout(fitBracket, 120); });
+  window.addEventListener("resize", () => { clearTimeout(state.fitT); state.fitT = setTimeout(() => { fitBracket(); fitBracket("#cup-bracket"); }, 120); });
+  $("#cup-year").onchange = showCup;
+  $("#cup-bracket").addEventListener("click", cupClick); $("#cup-detail").addEventListener("click", cupClick); $("#cup-history").addEventListener("click", cupClick);
   $("#all-news").onclick = () => { location.href = "/actu"; };
 }
 /* Ligne de démarcation : suit le bas du titre de la page (zone sombre au-dessus, ardoise en dessous) */
@@ -930,7 +1012,7 @@ function updateBand() {
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
     const hr = h.getBoundingClientRect();
     let band;
-    const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket"), intro = pg.querySelector(".bracket-intro");
+    const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket, #cup-bracket"), intro = pg.querySelector(".bracket-intro");
     if (day && stats) band = (bot(stats.getBoundingClientRect()) + top(day.getBoundingClientRect())) / 2; // Programme TV : entre les compteurs de matchs et la 1re date
     else if (bk && intro) { // Playoffs : un peu au-dessus de « Conférence Ouest »
       const lab = [...bk.querySelectorAll("*")].find(e => !e.children.length && /^conf/i.test(e.textContent.trim()));
