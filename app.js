@@ -45,6 +45,7 @@ const broadcastFor = g => {
   const old = BROADCASTS.find(x => x.date === ymd(g.when) && x.teams.slice().sort().join("|") === pair);
   return old ? { channel: old.channel, short: old.channel.replace("beIN SPORTS", "beIN"), cls: /prime/i.test(old.channel) ? "prime" : "bein" } : null;
 };
+const effTs = g => { if (g.hasTime) return g.ts; const pair = [g.away, g.home].sort().join("|"), t = TV.list.find(x => x.pair === pair && Math.abs(x.ts - g.ts) < 30 * 36e5); return t ? t.ts : g.ts; };
 const tvChip = (b, full = true) => `<span class="tv ${b.cls}">${esc(full ? b.channel : b.short)}</span>`;
 const broadcastMarkup = g => { const b = broadcastFor(g); return b ? `<span class="broadcast-chip ${b.cls}">${esc(b.channel)}</span>` : `<span class="broadcast-pending">${g.final ? "—" : "À confirmer"}</span>`; };
 function showBroadcasts() {
@@ -280,7 +281,7 @@ function gameCard(g) {
   return `<button class="tcard" data-game="${g.id}"><div class="tc-head">${stat}${scored ? `<span class="tc-right">${time}${b ? tvChip(b, false) : ""}</span>` : ""}</div>${row(g.away, g.a, g.final && g.a < g.h, g.raw.visitor_team.full_name)}${row(g.home, g.h, g.final && g.h < g.a, g.raw.home_team.full_name)}${foot}</button>`;
 }
 function showTicker() {
-  const games = state.tickerMode === "results" ? [...state.windowGames.filter(g => g.live), ...lastNight()] : state.windowGames.filter(g => !g.final).slice(0, 14);
+  const games = state.tickerMode === "results" ? [...state.windowGames.filter(g => g.live), ...lastNight()] : state.windowGames.filter(g => !g.final).sort((x, y) => effTs(x) - effTs(y)).slice(0, 14);
   $("#ticker-track").innerHTML = games.map(gameCard).join("") || '<div class="empty-state">Aucune rencontre à afficher.</div>';
   $$(".ticker-tab").forEach(b => b.classList.toggle("active", b.dataset.ticker === state.tickerMode));
   const tr = $("#ticker-track"), more = () => $(".ticker-shell").classList.toggle("no-arrows", tr.scrollWidth <= tr.clientWidth + 2);
