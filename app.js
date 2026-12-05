@@ -316,7 +316,7 @@ function showTop() {
 }
 async function showNews() {
   const box = $("#news-grid");
-  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art${n.img ? " has-img" : ""}"${n.img ? ` style="background-image:url('${esc(n.img)}')"` : ""}>${n.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
+  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art${n.img ? " has-img" : ""}"${n.img ? ` style="background-image:url('${esc(n.img)}');background-position:${esc(n.imgPos || '50% 25%')}"` : ""}>${n.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
 }
 
 /* ---------- Feuille de match ---------- */

@@ -29,7 +29,7 @@ export const homeRows = list => list.slice(0, 10).map((r, i) => `<div class="st-
 
 export async function newsCards(env) {
   try {
-    return (await listArticles(env)).slice(0, 3).map((a, i) => `<a class="news-card" href="/actu/${esc(a.slug)}"><div class="news-art${a.img ? " has-img" : ""}"${a.img ? ` style="background-image:url('${esc(a.img)}')"` : ""}>${a.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(a.cat)}</small><h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p></div></a>`).join("");
+    return (await listArticles(env)).slice(0, 3).map((a, i) => `<a class="news-card" href="/actu/${esc(a.slug)}"><div class="news-art${a.img ? " has-img" : ""}"${a.img ? ` style="background-image:url('${esc(a.img)}');background-position:${esc(a.imgPos || '50% 25%')}"` : ""}>${a.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(a.cat)}</small><h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p></div></a>`).join("");
   } catch (e) { return ""; }
 }
 
