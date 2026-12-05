@@ -283,10 +283,13 @@ function showTicker() {
   const games = state.tickerMode === "results" ? [...state.windowGames.filter(g => g.live), ...lastNight()] : state.windowGames.filter(g => !g.final).slice(0, 14);
   $("#ticker-track").innerHTML = games.map(gameCard).join("") || '<div class="empty-state">Aucune rencontre à afficher.</div>';
   $$(".ticker-tab").forEach(b => b.classList.toggle("active", b.dataset.ticker === state.tickerMode));
+  const tr = $("#ticker-track"), more = () => $(".ticker-shell").classList.toggle("no-arrows", tr.scrollWidth <= tr.clientWidth + 2);
+  more(); setTimeout(more, 300);
 }
+window.addEventListener("resize", () => { const tr = $("#ticker-track"), sh = $(".ticker-shell"); if (tr && sh) sh.classList.toggle("no-arrows", tr.scrollWidth <= tr.clientWidth + 2); });
 function showScores() {
   const g = lastNight();
-  $("#home-scores").innerHTML = g.map(x => `<div class="score-row" data-game="${x.id}"><span class="score-team">${dot(x.away)} ${esc(x.away)}</span><span class="score-center">${x.a} – ${x.h}<small>FINAL</small></span><span class="score-team">${esc(x.home)} ${dot(x.home)}</span></div>`).join("") || '<div class="empty-state">Aucun résultat récent.</div>';
+  $("#home-scores").innerHTML = g.map(x => `<div class="score-row" data-game="${x.id}"><span class="score-team">${dot(x.away)} ${esc(x.away)}</span><span class="score-center">${x.a} – ${x.h}<small>FINAL</small></span><span class="score-team">${esc(x.home)} ${dot(x.home)}</span>${(() => { const t = bestScorer(x), b = broadcastFor(x); return t || b ? `<span class="score-extra">${t ? `★ ${esc(t.name)} : ${t.pts} pts` : ""}${b ? tvChip(b, false) : ""}</span>` : ""; })()}</div>`).join("") || '<div class="empty-state">Aucun résultat récent.</div>';
 }
 const PAY = "Statistiques individuelles momentanément indisponibles (clé Highlightly absente, refusée ou quota du jour atteint).";
 const playedMin = r => r.min && r.min !== "00" && r.min !== "0" && r.min !== "00:00";
@@ -328,7 +331,7 @@ function teamTable(full, score, players, starters, ab, win) {
   const rows = sortRows(players, starters);
   const sum = k => rows.reduce((a, p) => a + p[k], 0);
   const lastStarter = rows.reduce((a, p, i) => p.starter ? i : a, -1);
-  const body = rows.map((p, i) => `<tr class="${i === lastStarter && lastStarter < rows.length - 1 ? "starter-last" : ""}"><td class="bx-name">${esc(p.name)}${FRENCH.includes(norm(p.name)) ? FLAG : ""}</td><td class="dim">${Math.round(p.min)}</td><td class="strong">${pctTxt(p.fgm, p.fga)}</td><td class="strong">${p.tpm}/${p.tpa}</td><td class="strong">${p.ftm}/${p.fta}</td><td class="dim">${p.oreb}</td><td class="dim">${p.dreb}</td><td class="strong">${p.reb}</td><td class="strong">${p.ast}</td><td class="dim">${p.pf}</td><td class="strong">${p.stl}</td><td class="dim">${p.tov}</td><td class="strong">${p.blk}</td>${pmCell(p.pm)}<td class="col-pts">${p.pts}</td><td class="ev">${evalScore(p)}</td></tr>`).join("");
+  const body = rows.map((p, i) => `<tr data-i="${i}" class="${i === lastStarter && lastStarter < rows.length - 1 ? "starter-last" : ""}"><td class="bx-name">${esc(p.name)}${FRENCH.includes(norm(p.name)) ? FLAG : ""}</td><td class="dim">${Math.round(p.min)}</td><td class="strong">${pctTxt(p.fgm, p.fga)}</td><td class="strong">${p.tpm}/${p.tpa}</td><td class="strong">${p.ftm}/${p.fta}</td><td class="dim">${p.oreb}</td><td class="dim">${p.dreb}</td><td class="strong">${p.reb}</td><td class="strong">${p.ast}</td><td class="dim">${p.pf}</td><td class="strong">${p.stl}</td><td class="dim">${p.tov}</td><td class="strong">${p.blk}</td>${pmCell(p.pm)}<td class="col-pts">${p.pts}</td><td class="ev">${evalScore(p)}</td></tr>`).join("");
   const foot = `<tr class="box-total"><td>Total</td><td class="dim">-</td><td>${pctTxt(sum("fgm"), sum("fga"))}</td><td>${sum("tpm")}/${sum("tpa")}</td><td>${sum("ftm")}/${sum("fta")}</td><td class="dim">${sum("oreb")}</td><td class="dim">${sum("dreb")}</td><td>${sum("reb")}</td><td>${sum("ast")}</td><td class="dim">${sum("pf")}</td><td>${sum("stl")}</td><td class="dim">${sum("tov")}</td><td>${sum("blk")}</td><td class="dim">-</td><td class="col-pts">${sum("pts")}</td><td class="dim">-</td></tr>`;
   return `<section class="bx-team"><h3><span class="bx-badge" style="--c:${TEAM_COLOR[ab] || "#7a8699"}">${esc(ab)}</span><span class="bx-tn">${esc(full)}</span><span class="bx-ts${win ? " win" : ""}">/ ${score ?? "—"}</span></h3><div class="bx-card"><div class="table-wrap"><table class="box"><thead><tr><th>Joueurs</th><th>Min</th><th>Tirs</th><th>3pts</th><th>LF</th><th>O</th><th>D</th><th>T</th><th>Pd</th><th>Fte</th><th>Int</th><th>Bp</th><th>Ct</th><th>+/-</th><th class="col-pts">Pts</th><th class="ev">Éval</th></tr></thead><tbody>${body}${foot}</tbody></table></div></div></section>`;
 }
@@ -816,7 +819,7 @@ function setNotice(ok) {
 }
 function setHeadline() {
   const el = $("#page-home .section-heading .eyebrow");
-  if (el) el.textContent = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase() + " · ÉDITION DU JOUR";
+  if (el) (el.firstChild || el).textContent = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase() + " · ÉDITION DU JOUR ";
 }
 async function refreshData() {
   memCache.clear(); state.countdown = 300;
@@ -925,3 +928,18 @@ function updateBand() {
 let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
 document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); new MutationObserver(scheduleBand).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] }); });
 document.addEventListener("DOMContentLoaded", init);
+
+/* Tri des colonnes dans les feuilles de match : 1er clic décroissant, 2e croissant, 3e ordre d'origine */
+document.addEventListener("click", e => {
+  const th = e.target.closest("table.box th"); if (!th) return;
+  const table = th.closest("table"), body = table.tBodies[0], idx = th.cellIndex;
+  const rows = [...body.querySelectorAll("tr:not(.box-total)")], total = body.querySelector("tr.box-total");
+  const cur = th.dataset.dir || "", next = cur === "" ? "desc" : cur === "desc" ? "asc" : "";
+  table.querySelectorAll("th").forEach(h => { delete h.dataset.dir; });
+  if (next) th.dataset.dir = next;
+  const val = r => { const t = r.cells[idx].textContent.trim(); if (idx === 0) return t.toLowerCase(); const m = t.replace(",", ".").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : -Infinity; };
+  rows.forEach(r => { if (r.classList.contains("starter-last")) r.dataset.sl = "1"; r.classList.remove("starter-last"); });
+  if (!next) { rows.sort((a, b) => a.dataset.i - b.dataset.i); rows.forEach(r => { if (r.dataset.sl) r.classList.add("starter-last"); }); }
+  else rows.sort((a, b) => { const x = val(a), y = val(b), c = typeof x === "string" ? x.localeCompare(y, "fr") : x - y; return (next === "desc" ? -c : c) || a.dataset.i - b.dataset.i; });
+  rows.forEach(r => body.insertBefore(r, total));
+});
