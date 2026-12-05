@@ -59,7 +59,14 @@ button.tab.on{background:var(--orange);color:#111}
     <div class="grid2"><div><label>Catégorie</label><select id="f-cat"></select></div><div><label>Date</label><input id="f-date" type="date"></div></div>
     <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
     <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
-    <label>Texte de l'article</label><textarea id="f-body"></textarea>
+    <label>Texte de l'article</label>
+    <div style="margin:0 0 6px"><button class="btn" id="tbl-open" type="button">▦ Insérer un tableau</button></div>
+    <div id="tbl-box" hidden style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px;margin-bottom:10px">
+      <p class="help" style="margin:0 0 6px"><b>Comment faire :</b> sélectionne ton tableau dans Excel, Google Sheets, Word ou une page web, copie-le (Ctrl+C), puis colle-le ici (Ctrl+V). La première ligne devient l'en-tête.</p>
+      <textarea id="tbl-src" style="min-height:130px;font-family:inherit" placeholder="Colle ton tableau ici…"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="tbl-ins" type="button">Insérer dans l'article</button><button class="btn" id="tbl-x" type="button">Annuler</button></div>
+    </div>
+    <textarea id="f-body"></textarea>
     <p class="help">Écriture simple : <code>## Titre de section</code> · <code>**gras**</code> · <code>*italique*</code> · <code>- liste</code> (une ligne par puce) · <code>[texte du lien](https://…)</code> · laisse une ligne vide entre deux paragraphes.</p>
     <label>Statistiques d'un match <span style="text-transform:none;font-weight:400">(affichées en bas de l'article)</span></label><select id="f-game"><option value="">Aucun match</option></select>
     <label>Sources <span style="text-transform:none;font-weight:400">(une par ligne : Titre | https://adresse)</span></label><textarea id="f-src" style="min-height:80px;font-family:inherit"></textarea>
@@ -102,6 +109,13 @@ function fill(a){editing=a&&a.slug||null;$("#etitle").textContent=a?"Modifier l'
   $("#f-slug").value=a?a.slug:"";$("#f-slug").disabled=!!a;$("#f-desc").value=a?a.desc:"";$("#f-body").value=a?a.body:"";
   $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";setGame(a&&a.game);
   $("#del").hidden=!a;$("#preview").hidden=true;show("editor");window.scrollTo(0,0)}
+$("#tbl-open").onclick=function(){$("#tbl-box").hidden=false;$("#tbl-src").focus()};$("#tbl-x").onclick=function(){$("#tbl-box").hidden=true;$("#tbl-src").value=""};
+$("#tbl-ins").onclick=function(){var t=$("#tbl-src").value.replace(/\r/g,"").split("\n").filter(function(l){return l.trim()});if(!t.length)return;
+  var rows=t.map(function(l){var c=l.indexOf("\t")>=0?l.split("\t"):l.indexOf("|")>=0?l.replace(/^\s*\||\|\s*$/g,"").split("|"):l.trim().split(/\s{2,}/);return c.map(function(x){return x.trim().replace(/\|/g,"/")})});
+  var n=Math.max.apply(null,rows.map(function(r){return r.length}));rows=rows.filter(function(r){return !r.every(function(c){return /^:?-{2,}:?$/.test(c)})});
+  var md=rows.map(function(r){while(r.length<n)r.push("");return "| "+r.join(" | ")+" |"});md.splice(1,0,"|"+new Array(n+1).join("---|"));
+  var b=$("#f-body"),p=b.selectionStart||0,v=b.value,pre=v.slice(0,p),post=v.slice(p),ins=(pre&&!/\n\n$/.test(pre)?(/\n$/.test(pre)?"\n":"\n\n"):"")+md.join("\n")+"\n\n";
+  b.value=pre+ins+post;$("#tbl-box").hidden=true;$("#tbl-src").value="";b.focus()};
 $("#go").onclick=function(){pw=$("#pw").value;load()};$("#pw").onkeydown=function(e){if(e.key==="Enter")$("#go").click()};
 $("#new").onclick=function(){fill(null)};$("#back").onclick=load;
 $("#rows").onclick=async function(e){var s=e.target.getAttribute&&e.target.getAttribute("data-e");if(!s)return;try{var d=await api({action:"get",slug:s});fill(d.article)}catch(x){say(x.message)}};

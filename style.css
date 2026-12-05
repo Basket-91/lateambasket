@@ -564,3 +564,16 @@ body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 .art-table th:first-child,.art-table td:first-child{text-align:left;font-weight:700}
 .art-table th{background:var(--card2);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
 .art-table tbody tr:last-child td{border-bottom:0}
+
+/* Stats de match dans les articles : compact, sans défilement horizontal sur les écrans standard */
+.article-box{padding:18px 16px}
+.article-box .bx-card{border-radius:12px}
+.article-box .table-wrap{overflow-x:auto}
+.article-box table.box{font-size:13.5px;width:100%}
+.article-box table.box th{padding:9px 5px;font-size:12px;text-align:center}
+.article-box table.box td{padding:5px 5px;text-align:center;white-space:nowrap;line-height:1.25}
+.article-box table.box th:first-child,.article-box table.box td:first-child{text-align:left;padding-left:12px}
+.article-box table.box td.bx-name{padding-right:8px}
+.article-box table.box .pc,.article-box table.box th:nth-child(6),.article-box table.box td:nth-child(6),.article-box table.box th:nth-child(7),.article-box table.box td:nth-child(7){display:none}
+.article-box .bx-team{margin-top:16px}
+.article-box .bx-team h3{font-size:21px;margin-bottom:8px}

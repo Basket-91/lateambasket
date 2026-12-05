@@ -326,7 +326,7 @@ function sortRows(players, starters) {
   return [...played.filter(st), ...played.filter(p => !st(p)).sort((x, y) => y.min - x.min)].map(p => ({ ...p, starter: st(p) }));
 }
 const evalScore = p => (p.pts + p.reb + p.ast + p.stl + p.blk) - ((p.fga - p.fgm) + (p.fta - p.ftm) + p.tov);
-const pctTxt = (m, a) => `${m}/${a} (${a ? Math.round(100 * m / a) : 0}%)`;
+const pctTxt = (m, a) => `${m}/${a} <span class="pc">(${a ? Math.round(100 * m / a) : 0}%)</span>`;
 const pmCell = v => `<td class="${v > 0 ? "pm-pos" : v < 0 ? "pm-neg" : "dim"}">${v > 0 ? "+" : ""}${v}</td>`;
 function teamTable(full, score, players, starters, ab, win) {
   const rows = sortRows(players, starters);
