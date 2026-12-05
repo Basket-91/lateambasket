@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "story") { try { return J(await getStory(env, String(b.url || ""))); } catch (e) { return J({ error: e.message || "Erreur" }, 502); } }
   if (b.action === "images") { try { return J(await searchImages(env, b.q)); } catch (e) { return J({ items: [], errors: [e.message] }); } }
   if (b.action === "news") return J(await getNews(env, !!b.force));
-  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 67 });
+  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 71 });
   if (b.action === "get") { const a = await getArticle(env, String(b.slug || "")); return a ? J({ article: a }) : J({ error: "Introuvable" }, 404); }
   if (b.action === "preview") return J({ html: md(String(b.body || "")) });
   if (b.action === "delete") { const s = String(b.slug || ""); if (!s) return J({ error: "slug manquant" }, 400); await deleteArticle(env, s); return J({ ok: true }); }

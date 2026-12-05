@@ -39,4 +39,4 @@ export async function searchImages(env, q) {
   const seen = new Set();
   return { items: res.flat().filter(i => !seen.has(i.url) && seen.add(i.url)), errors };
 }
-export const cleanImg = i => i && /^https:\/\/(upload\.wikimedia\.org|images\.pexels\.com|api\.openverse\.org)\//.test(i.url || "") ? { url: i.url, thumb: /^https:\/\//.test(i.thumb || "") ? i.thumb : i.url, credit: String(i.credit || "").slice(0, 80), lic: String(i.lic || "").slice(0, 40), link: /^https:\/\//.test(i.link || "") ? i.link : "", src: String(i.src || "").slice(0, 30), alt: String(i.alt || "").slice(0, 160) } : null;
+export const cleanImg = i => i && /^https:\/\/((?:upload|thumb)\.wikimedia\.org|images\.pexels\.com|api\.openverse\.org)\//.test(i.url || "") ? { url: i.url, thumb: /^https:\/\//.test(i.thumb || "") ? i.thumb : i.url, credit: String(i.credit || "").slice(0, 80), lic: String(i.lic || "").slice(0, 40), link: /^https:\/\//.test(i.link || "") ? i.link : "", src: String(i.src || "").slice(0, 30), alt: String(i.alt || "").slice(0, 160) } : null;
