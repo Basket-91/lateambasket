@@ -31,6 +31,8 @@ button.tab.on{background:var(--orange);color:#111}
 .ni .orig{font-size:12.5px;opacity:.7;font-style:italic}.ni .story{background:#0c1424;border-radius:10px;padding:10px 14px;margin-top:10px}.ni .story p{color:var(--text);font-size:14.5px}
 .ni .act{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.ni .act a,.ni .act button{font-size:14px;padding:6px 14px}
 .ni .act a{border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text)}
+#list-actions .btn{white-space:nowrap;flex:0 0 auto;padding-left:14px;padding-right:14px}
+@media(max-width:620px){#list-actions{flex-wrap:wrap}}
 </style></head><body><main>
 <h1>Administration</h1><p class="help"><a href="/">← Retour au site</a> · <a href="/actu">Voir les actualités</a></p>
 <div id="msg"></div>
@@ -50,7 +52,7 @@ button.tab.on{background:var(--orange);color:#111}
 <section id="list" hidden>
   <div class="card" id="stats" style="margin-bottom:14px"><div class="row"><h2 style="margin:6px 0">Visiteurs</h2><span class="help" id="st-note"></span></div>
     <div id="st-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div></div>
-  <div class="row"><h2 style="margin:6px 0">Articles</h2><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end"><button class="primary btn" id="new">+ Nouvel article</button><button class="btn" id="exp" type="button">⬇ Exporter mes articles</button><button class="btn" id="imp" type="button">⬆ Importer</button><input type="file" id="imp-f" accept=".json,application/json" hidden></span></div>
+  <div class="row"><h2 style="margin:6px 0">Articles</h2><span id="list-actions" style="display:flex;gap:8px;flex-wrap:nowrap;align-items:center;justify-content:flex-end;flex:1 1 auto;min-width:0"><button class="primary btn" id="new">+ Nouvel article</button><button class="btn" id="exp" type="button">⬇ Exporter mes articles</button><button class="btn" id="imp" type="button">⬆ Importer</button><input type="file" id="imp-f" accept=".json,application/json" hidden></span></div>
   <div id="csp-box" class="card" hidden style="margin-bottom:14px"></div>
   <div class="card"><table><thead><tr><th>Titre</th><th>Date</th><th>État</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
