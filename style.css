@@ -363,7 +363,7 @@ a.nav-link{display:inline-block;text-decoration:none}
 .cb-btn{padding:10px 16px;border-radius:999px;border:1px solid #2f7bff;background:transparent;color:#fff;font-weight:700;cursor:pointer;font-size:.9rem}
 .cb-btn[data-a=accept],.cb-btn[data-a=save]{background:#2f7bff;color:#fff}
 .legal-text a.primary-button,.legal-text a.primary-button:visited{color:#fff}
-.ticker-track{min-height:150px}
+.ticker-track{min-height:0}
 .ticker-track>.empty-state,.ticker-track>.loading{align-self:center}
 .tm-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:20px}
 .tm-info{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:4px}
@@ -478,3 +478,66 @@ body[data-theme="light"] .ticker-shell{border-bottom:0}
 body[data-theme="light"] .news-art{background:linear-gradient(135deg,#766B5D,#8E8B7A);color:#EBE9DD}
 body[data-theme="light"] .news-copy small{color:#5C5245}
 body[data-theme="light"] .news-card{background:#F3F0E6;border-color:#D4C7AF}
+
+/* ---------- Retouches visuelles (maj46) ---------- */
+/* 1. bandeau plus compact, flèches seulement si ça défile */
+.ticker-shell{padding-top:10px;padding-bottom:12px}
+.ticker-shell.no-arrows .ticker-arrow{display:none}
+.ticker-shell.no-arrows .ticker-track{justify-content:center}
+.ticker-shell.no-arrows .ticker-track>:first-child{margin-left:0}.ticker-shell.no-arrows .ticker-track>:last-child{margin-right:0}
+/* 2. carte « La nuit en scores » remplie */
+.score-panel{display:flex;flex-direction:column}
+.score-panel .score-list{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:2px}
+.score-row{grid-template-areas:"a b c" "x x x";row-gap:4px}
+.score-extra{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--orange2);padding-top:2px}
+.score-row+.score-row{border-top:1px solid var(--line);border-radius:0}
+/* 4. en-tête d'accueil plus aéré, pastille à côté de la date, logo plus grand */
+.edition-pill.inline{margin-left:12px;vertical-align:middle;padding:4px 10px;font-size:11.5px}
+.brand-logo{width:clamp(130px,12vw,190px);max-height:96px}
+/* 7. moins de bleu : titres de section neutres, bleu réservé aux actions et aux points */
+body:not([data-theme="light"]) .eyebrow{color:#b4c2dc}
+body:not([data-theme="light"]) .section-heading .eyebrow,body:not([data-theme="light"]) .page-heading .eyebrow{color:#8fb4f5}
+body:not([data-theme="light"]) .panel .eyebrow,body:not([data-theme="light"]) .content-section .eyebrow{color:#9fb0cc}
+body:not([data-theme="light"]){--muted:#b3c2dc}
+body:not([data-theme="light"]) .subtle-label{color:#9fb0cc}
+/* tri des colonnes */
+table.box th{cursor:pointer;user-select:none;white-space:nowrap}
+table.box th:hover{color:var(--orange2)}
+table.box th[data-dir="desc"]::after{content:" ▼";font-size:10px;color:var(--orange2)}
+table.box th[data-dir="asc"]::after{content:" ▲";font-size:10px;color:var(--orange2)}
+.text-button{white-space:nowrap}
+.brand-logo{width:clamp(120px,11.5vw,180px)}
+
+/* maj47 : points en bleu, éval en blanc, bandeau des matchs de la couleur du corps */
+td.col-pts{color:#5b9bff;font-weight:900}th.col-pts{color:#5b9bff}
+td.ev,th.ev{color:var(--text);font-weight:800}
+body:not([data-theme="light"]) .ticker-shell{background:#16233d;border-bottom:1px solid #243a66}
+body[data-theme="light"] td.col-pts,body[data-theme="light"] th.col-pts{color:#5C5245}
+
+/* ---------- Ballon de basket en arrière-plan : centré sur la page, légèrement décalé (maj50) ---------- */
+body{position:relative;overflow-x:clip;--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='%236aa7ff' stroke-width='3'%3E%3Ccircle cx='200' cy='200' r='190'/%3E%3Cpath d='M10 200H390M200 10V390'/%3E%3Cpath d='M62 66C130 120 130 280 62 334M338 66C270 120 270 280 338 334'/%3E%3C/svg%3E");--ball-o:.13;--bs:820px;--dx:260px;--by:300px;--rot:-22deg}
+body[data-theme="light"]{--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='%23766B5D' stroke-width='3'%3E%3Ccircle cx='200' cy='200' r='190'/%3E%3Cpath d='M10 200H390M200 10V390'/%3E%3Cpath d='M62 66C130 120 130 280 62 334M338 66C270 120 270 280 338 334'/%3E%3C/svg%3E");--ball-o:.16}
+body::before{content:"";position:absolute;top:var(--by);left:50%;width:var(--bs);height:var(--bs);max-width:130vw;max-height:130vw;background:var(--ball) no-repeat center/contain;opacity:var(--ball-o);pointer-events:none;z-index:0;transform:translateX(calc(-50% + var(--dx))) rotate(var(--rot))}
+.site-header,main,footer,.site-footer{position:relative;z-index:1}
+.ticker-shell{position:relative;z-index:2}
+body[data-page="home"]{--bs:900px;--dx:240px;--by:300px;--rot:-24deg}
+body[data-page="calendar"],body[data-page="calendrier"]{--bs:760px;--dx:-260px;--by:380px;--rot:28deg}
+body[data-page="teams"],body[data-page="equipes"]{--bs:820px;--dx:280px;--by:520px;--rot:-38deg}
+body[data-page="players"],body[data-page="joueurs"]{--bs:800px;--dx:-280px;--by:300px;--rot:17deg}
+body[data-page="stats"],body[data-page="statistiques"]{--bs:700px;--dx:240px;--by:340px;--rot:-16deg}
+body[data-page="standings"],body[data-page="classement"]{--bs:780px;--dx:-260px;--by:430px;--rot:36deg}
+body[data-page="playoffs"]{--bs:900px;--dx:200px;--by:260px;--rot:-30deg}
+body[data-page="programme-tv"]{--bs:760px;--dx:-250px;--by:360px;--rot:23deg}
+@media(max-width:700px){body,body[data-page]{--bs:440px;--dx:70px;--by:260px}body::before{opacity:calc(var(--ball-o) * .8)}}
+
+/* maj50 : mode clair, bandeau des matchs couleur Coconut Milk, cartes un peu plus sombres */
+body[data-theme="light"] .ticker-shell{background:#EBE9DD}
+body[data-theme="light"] .tcard{background:#D9D3C0;border-color:#BDB59E}
+body[data-theme="light"] .tc-time{background:#C4BCA5}
+body[data-theme="light"] .tc-foot{border-top-color:#BDB59E}
+body[data-theme="light"] .ticker-arrow{background:#D9D3C0;border-color:#B7AD97}
+/* noms de joueurs cliquables */
+.pl-link{cursor:pointer;border-bottom:1px dashed transparent}
+.pl-link:hover,.pl-link:focus-visible{color:var(--orange2);border-bottom-color:currentColor;outline:none}
+.prog-next{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.page.article{padding-top:22px}

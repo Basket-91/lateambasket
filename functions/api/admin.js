@@ -1,5 +1,6 @@
 // API d'administration des articles (protégée par le mot de passe ADMIN_PASSWORD, variable Cloudflare)
 import { md, readMinutes } from "../_lib/md.js";
+import { getNews } from "../_lib/news.js";
 import { listArticles, getArticle, saveArticle, deleteArticle } from "../_lib/store.js";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const eq = (a, b) => { let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; };
@@ -15,6 +16,7 @@ export async function onRequestPost({ request, env }) {
   if (!eq(request.headers.get("x-admin-password") || "", env.ADMIN_PASSWORD)) { await env.STATS.put(fk, String(fails + 1), { expirationTtl: 172800 }); return J({ error: "Mot de passe incorrect" }, 401); }
   let b; try { b = await request.json(); } catch (e) { return J({ error: "Requête invalide" }, 400); }
 
+  if (b.action === "news") return J(await getNews(env, !!b.force));
   if (b.action === "list") return J({ articles: await listArticles(env, true) });
   if (b.action === "get") { const a = await getArticle(env, String(b.slug || "")); return a ? J({ article: a }) : J({ error: "Introuvable" }, 404); }
   if (b.action === "preview") return J({ html: md(String(b.body || "")) });

@@ -45,6 +45,7 @@ const broadcastFor = g => {
   const old = BROADCASTS.find(x => x.date === ymd(g.when) && x.teams.slice().sort().join("|") === pair);
   return old ? { channel: old.channel, short: old.channel.replace("beIN SPORTS", "beIN"), cls: /prime/i.test(old.channel) ? "prime" : "bein" } : null;
 };
+const effTs = g => { if (g.hasTime) return g.ts; const pair = [g.away, g.home].sort().join("|"), t = TV.list.find(x => x.pair === pair && Math.abs(x.ts - g.ts) < 30 * 36e5); return t ? t.ts : g.ts; };
 const tvChip = (b, full = true) => `<span class="tv ${b.cls}">${esc(full ? b.channel : b.short)}</span>`;
 const broadcastMarkup = g => { const b = broadcastFor(g); return b ? `<span class="broadcast-chip ${b.cls}">${esc(b.channel)}</span>` : `<span class="broadcast-pending">${g.final ? "—" : "À confirmer"}</span>`; };
 function showBroadcasts() {
@@ -280,13 +281,16 @@ function gameCard(g) {
   return `<button class="tcard" data-game="${g.id}"><div class="tc-head">${stat}${scored ? `<span class="tc-right">${time}${b ? tvChip(b, false) : ""}</span>` : ""}</div>${row(g.away, g.a, g.final && g.a < g.h, g.raw.visitor_team.full_name)}${row(g.home, g.h, g.final && g.h < g.a, g.raw.home_team.full_name)}${foot}</button>`;
 }
 function showTicker() {
-  const games = state.tickerMode === "results" ? [...state.windowGames.filter(g => g.live), ...lastNight()] : state.windowGames.filter(g => !g.final).slice(0, 14);
+  const games = state.tickerMode === "results" ? [...state.windowGames.filter(g => g.live), ...lastNight()] : state.windowGames.filter(g => !g.final).sort((x, y) => effTs(x) - effTs(y)).slice(0, 14);
   $("#ticker-track").innerHTML = games.map(gameCard).join("") || '<div class="empty-state">Aucune rencontre à afficher.</div>';
   $$(".ticker-tab").forEach(b => b.classList.toggle("active", b.dataset.ticker === state.tickerMode));
+  const tr = $("#ticker-track"), more = () => $(".ticker-shell").classList.toggle("no-arrows", tr.scrollWidth <= tr.clientWidth + 2);
+  more(); setTimeout(more, 300);
 }
+window.addEventListener("resize", () => { const tr = $("#ticker-track"), sh = $(".ticker-shell"); if (tr && sh) sh.classList.toggle("no-arrows", tr.scrollWidth <= tr.clientWidth + 2); });
 function showScores() {
   const g = lastNight();
-  $("#home-scores").innerHTML = g.map(x => `<div class="score-row" data-game="${x.id}"><span class="score-team">${dot(x.away)} ${esc(x.away)}</span><span class="score-center">${x.a} – ${x.h}<small>FINAL</small></span><span class="score-team">${esc(x.home)} ${dot(x.home)}</span></div>`).join("") || '<div class="empty-state">Aucun résultat récent.</div>';
+  $("#home-scores").innerHTML = g.map(x => `<div class="score-row" data-game="${x.id}"><span class="score-team">${dot(x.away)} ${esc(x.away)}</span><span class="score-center">${x.a} – ${x.h}<small>FINAL</small></span><span class="score-team">${esc(x.home)} ${dot(x.home)}</span>${(() => { const t = bestScorer(x), b = broadcastFor(x); return t || b ? `<span class="score-extra">${t ? `★ ${esc(t.name)} : ${t.pts} pts` : ""}${b ? tvChip(b, false) : ""}</span>` : ""; })()}</div>`).join("") || '<div class="empty-state">Aucun résultat récent.</div>';
 }
 const PAY = "Statistiques individuelles momentanément indisponibles (clé Highlightly absente, refusée ou quota du jour atteint).";
 const playedMin = r => r.min && r.min !== "00" && r.min !== "0" && r.min !== "00:00";
@@ -328,7 +332,7 @@ function teamTable(full, score, players, starters, ab, win) {
   const rows = sortRows(players, starters);
   const sum = k => rows.reduce((a, p) => a + p[k], 0);
   const lastStarter = rows.reduce((a, p, i) => p.starter ? i : a, -1);
-  const body = rows.map((p, i) => `<tr class="${i === lastStarter && lastStarter < rows.length - 1 ? "starter-last" : ""}"><td class="bx-name">${esc(p.name)}${FRENCH.includes(norm(p.name)) ? FLAG : ""}</td><td class="dim">${Math.round(p.min)}</td><td class="strong">${pctTxt(p.fgm, p.fga)}</td><td class="strong">${p.tpm}/${p.tpa}</td><td class="strong">${p.ftm}/${p.fta}</td><td class="dim">${p.oreb}</td><td class="dim">${p.dreb}</td><td class="strong">${p.reb}</td><td class="strong">${p.ast}</td><td class="dim">${p.pf}</td><td class="strong">${p.stl}</td><td class="dim">${p.tov}</td><td class="strong">${p.blk}</td>${pmCell(p.pm)}<td class="col-pts">${p.pts}</td><td class="ev">${evalScore(p)}</td></tr>`).join("");
+  const body = rows.map((p, i) => `<tr data-i="${i}" class="${i === lastStarter && lastStarter < rows.length - 1 ? "starter-last" : ""}"><td class="bx-name">${esc(p.name)}${FRENCH.includes(norm(p.name)) ? FLAG : ""}</td><td class="dim">${Math.round(p.min)}</td><td class="strong">${pctTxt(p.fgm, p.fga)}</td><td class="strong">${p.tpm}/${p.tpa}</td><td class="strong">${p.ftm}/${p.fta}</td><td class="dim">${p.oreb}</td><td class="dim">${p.dreb}</td><td class="strong">${p.reb}</td><td class="strong">${p.ast}</td><td class="dim">${p.pf}</td><td class="strong">${p.stl}</td><td class="dim">${p.tov}</td><td class="strong">${p.blk}</td>${pmCell(p.pm)}<td class="col-pts">${p.pts}</td><td class="ev">${evalScore(p)}</td></tr>`).join("");
   const foot = `<tr class="box-total"><td>Total</td><td class="dim">-</td><td>${pctTxt(sum("fgm"), sum("fga"))}</td><td>${sum("tpm")}/${sum("tpa")}</td><td>${sum("ftm")}/${sum("fta")}</td><td class="dim">${sum("oreb")}</td><td class="dim">${sum("dreb")}</td><td>${sum("reb")}</td><td>${sum("ast")}</td><td class="dim">${sum("pf")}</td><td>${sum("stl")}</td><td class="dim">${sum("tov")}</td><td>${sum("blk")}</td><td class="dim">-</td><td class="col-pts">${sum("pts")}</td><td class="dim">-</td></tr>`;
   return `<section class="bx-team"><h3><span class="bx-badge" style="--c:${TEAM_COLOR[ab] || "#7a8699"}">${esc(ab)}</span><span class="bx-tn">${esc(full)}</span><span class="bx-ts${win ? " win" : ""}">/ ${score ?? "—"}</span></h3><div class="bx-card"><div class="table-wrap"><table class="box"><thead><tr><th>Joueurs</th><th>Min</th><th>Tirs</th><th>3pts</th><th>LF</th><th>O</th><th>D</th><th>T</th><th>Pd</th><th>Fte</th><th>Int</th><th>Bp</th><th>Ct</th><th>+/-</th><th class="col-pts">Pts</th><th class="ev">Éval</th></tr></thead><tbody>${body}${foot}</tbody></table></div></div></section>`;
 }
@@ -369,7 +373,7 @@ async function openGame(id) {
     if (token !== state.modalToken) return;
     const m = c.match;
     wrap.innerHTML = boxSummary(g, m, c) + teamTable(m.awayTeam.displayName || g.away, g.a, c.box.away.players, starters, g.away, g.a > g.h) + teamTable(m.homeTeam.displayName || g.home, g.h, c.box.home.players, starters, g.home, g.h > g.a);
-    note.textContent = c.ready ? "Statistiques officielles via Highlightly." : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
+    note.textContent = c.ready ? "" : "Feuille de match pas encore complète : les chiffres peuvent évoluer.";
   } catch (e) {
     if (token !== state.modalToken) return;
     note.textContent = e.status === 429 ? "Quota quotidien de l'API atteint, réessaie plus tard." : (e.status === 401 || e.status === 403) ? "Accès à l'API refusé : vérifie la clé HIGHLIGHTLY_KEY dans Cloudflare." : "Impossible de charger la feuille de match pour le moment.";
@@ -510,7 +514,7 @@ async function openTeam(id) {
       const isSt = x => starters.has(norm(x[0]));
       mine.sort((a, b) => (isSt(b) - isSt(a)) || b[2] - a[2] || b[3] - a[3]);
       const lastSt = mine.reduce((acc, x, i) => isSt(x) ? i : acc, -1);
-      rows = mine.map((x, i) => { const p = info.get(norm(x[0])) || {}; return `<tr class="${isSt(x) ? "starter" : ""}${i === lastSt && lastSt < mine.length - 1 ? " starter-last" : ""}"><td>${esc(x[0])}${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
+      rows = mine.map((x, i) => { const p = info.get(norm(x[0])) || {}; return `<tr class="${isSt(x) ? "starter" : ""}${i === lastSt && lastSt < mine.length - 1 ? " starter-last" : ""}"><td><span class="pl-link" data-pname="${esc(x[0])}" role="button" tabindex="0">${esc(x[0])}</span>${p.country === "France" || FRENCH.some(f => norm(f) === norm(x[0])) ? FLAG : ""}</td><td>${esc(p.jersey_number || "—")}</td><td>${esc(posFr(p.position))}</td><td>${heightFr(p.height)}</td><td>${x[2]}</td><td><b>${x[3]}</b></td><td>${x[4]}</td><td>${x[5]}</td></tr>`; }).join("");
       note = (starters.size ? "Les cinq premiers joueurs forment le cinq majeur du dernier match. " : "") + "Joueurs ayant disputé au moins un match avec l'équipe cette saison. Moyennes par match.";
     } else {
       const y = currentSeason() - 12;
@@ -534,6 +538,14 @@ async function showPlayers() {
   state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) }));
   renderPlayers();
 }
+/* Ouvre la fiche d'un joueur à partir de son nom (pages Statistiques et Équipes) */
+async function openPlayerByName(name) {
+  try {
+    if (!state.plRows) { try { if (!state.teams) await loadTeams(); } catch (e) {} const d = await loadSeasonLeaders(); if (d && d.roster) state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) })); }
+    const x = (state.plRows || []).find(p => norm(p.r[0]) === norm(name)); if (x) openPlayer(x.i);
+  } catch (e) {}
+}
+document.addEventListener("click", e => { const el = e.target.closest("[data-pname]"); if (el) { e.preventDefault(); openPlayerByName(el.dataset.pname); } });
 function renderPlayers() {
   const rows = state.plRows || []; if (!rows.length) return;
   const q = norm($("#player-search").value.trim()), { k, dir } = state.plSort;
@@ -639,14 +651,14 @@ async function showLeaders() {
   if (state.statsMode === "season") {
     const abbrOf = n => { const t = state.teams && state.teams.find(x => norm(x.full_name) === norm(n || "")); return t ? t.abbreviation : (n || ""); };
     if (sub) sub.textContent = `Moyennes par match · saison ${sl.season - 1}-${String(sl.season).slice(2)} · minimum ${sl.minGames} matchs joués` + (sl.through ? ` · à jour jusqu'au ${fmtLong(sl.through)}` : "") + (sl.cleanup ? ` · correction en cours (${sl.cleanup} match(s) de présaison à retirer)` : "") + (sl.abandoned ? ` · ${sl.abandoned} match(s) en attente d'une feuille complète` : "") + (sl.gamesCounted < sl.gamesTotal ? ` · calcul en cours (${sl.gamesCounted} matchs sur ${sl.gamesTotal})` : "");
-    el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${(sl.leaders[k] || []).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span>${esc(r.name)} <span class="muted">${esc(abbrOf(r.team))}</span></span><b>${r.v.toFixed(1)}</b></div>`).join("")}</article>`).join("");
+    el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${(sl.leaders[k] || []).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span><span class="pl-link" data-pname="${esc(r.name)}" role="button" tabindex="0">${esc(r.name)}</span> <span class="muted">${esc(abbrOf(r.team))}</span></span><b>${r.v.toFixed(1)}</b></div>`).join("")}</article>`).join("");
     return;
   }
   if (state.noStats) { el.innerHTML = `<div class="paywall">Statistiques momentanément indisponibles (clé Highlightly absente, refusée ou quota du jour atteint).</div>`; return; }
   if (!state.nightStats) { el.innerHTML = '<div class="loading">Chargement…</div>'; return; }
   if (sub) sub.textContent = "Les cinq meilleurs de la dernière nuit dans chaque catégorie.";
   const rows = state.nightStats.filter(playedMin);
-  el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${[...rows].sort((a, b) => b[k] - a[k]).slice(0, 5).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span>${esc(fullName(r.player))} <span class="muted">${esc(r.team.abbreviation)}</span></span><b>${r[k]}</b></div>`).join("")}</article>`).join("");
+  el.innerHTML = LEAD_CATS.map(([name, abbr, k]) => `<article class="leader-card"><h2>${name} <span class="muted">(${abbr})</span></h2>${[...rows].sort((a, b) => b[k] - a[k]).slice(0, 5).map((r, i) => `<div class="leader-row"><span class="muted">${i + 1}</span><span><span class="pl-link" data-pname="${esc(fullName(r.player))}" role="button" tabindex="0">${esc(fullName(r.player))}</span> <span class="muted">${esc(r.team.abbreviation)}</span></span><b>${r[k]}</b></div>`).join("")}</article>`).join("");
 }
 
 /* ---------- Classement (Highlightly, avec repli sur le calcul BallDontLie) ---------- */
@@ -816,7 +828,7 @@ function setNotice(ok) {
 }
 function setHeadline() {
   const el = $("#page-home .section-heading .eyebrow");
-  if (el) el.textContent = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase() + " · ÉDITION DU JOUR";
+  if (el) (el.firstChild || el).textContent = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase() + " · ÉDITION DU JOUR ";
 }
 async function refreshData() {
   memCache.clear(); state.countdown = 300;
@@ -907,9 +919,16 @@ function init() {
 function updateBand() {
   try {
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
-    const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
+    const key = ((pg && pg.id) || "").replace("page-", "") || location.pathname.split("/")[1] || "home";
+    document.body.dataset.page = key; // sert à placer le ballon d'arrière-plan
+    const h = pg && pg.querySelector(".page-heading,.section-heading");
+    if (pg && (pg.classList.contains("article") || !h)) { // article, fiche… : le contenu commence sous le bandeau de couleur
+      const hd = document.querySelector(".site-header"), Yy = window.scrollY, hb = hd ? hd.getBoundingClientRect().bottom + Yy : 0;
+      document.body.style.setProperty("--band", Math.round(Math.max(pg.getBoundingClientRect().top + Yy - 10, hb + 6)) + "px"); return;
+    }
+    if (!h) return;
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
-    const hr = h.getBoundingClientRect(), key = (pg.id || "").replace("page-", "") || location.pathname.split("/")[1] || "";
+    const hr = h.getBoundingClientRect();
     let band;
     const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket"), intro = pg.querySelector(".bracket-intro");
     if (day && stats) band = (bot(stats.getBoundingClientRect()) + top(day.getBoundingClientRect())) / 2; // Programme TV : entre les compteurs de matchs et la 1re date
@@ -925,3 +944,20 @@ function updateBand() {
 let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
 document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); new MutationObserver(scheduleBand).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] }); });
 document.addEventListener("DOMContentLoaded", init);
+
+/* Tri des colonnes dans les feuilles de match : 1er clic décroissant, 2e croissant, 3e ordre d'origine */
+document.addEventListener("click", e => {
+  const th = e.target.closest("table.box th"); if (!th) return;
+  const table = th.closest("table"), body = table.tBodies[0], idx = th.cellIndex;
+  const rows = [...body.querySelectorAll("tr:not(.box-total)")], total = body.querySelector("tr.box-total");
+  const cur = th.dataset.dir || "", next = cur === "" ? "desc" : cur === "desc" ? "asc" : "";
+  table.querySelectorAll("th").forEach(h => { delete h.dataset.dir; });
+  if (next) th.dataset.dir = next;
+  const val = r => { const t = r.cells[idx].textContent.trim(); if (idx === 0) return t.toLowerCase(); const m = t.replace(",", ".").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : -Infinity; };
+  rows.forEach(r => { if (r.classList.contains("starter-last")) r.dataset.sl = "1"; r.classList.remove("starter-last"); });
+  if (!next) { rows.sort((a, b) => a.dataset.i - b.dataset.i); rows.forEach(r => { if (r.dataset.sl) r.classList.add("starter-last"); }); }
+  else rows.sort((a, b) => { const x = val(a), y = val(b), c = typeof x === "string" ? x.localeCompare(y, "fr") : x - y; return (next === "desc" ? -c : c) || a.dataset.i - b.dataset.i; });
+  rows.forEach(r => body.insertBefore(r, total));
+});
+
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const el = e.target.closest && e.target.closest("[data-pname]"); if (el) openPlayerByName(el.dataset.pname); });
