@@ -540,3 +540,4 @@ body[data-theme="light"] .ticker-arrow{background:#D9D3C0;border-color:#B7AD97}
 .pl-link{cursor:pointer;border-bottom:1px dashed transparent}
 .pl-link:hover,.pl-link:focus-visible{color:var(--orange2);border-bottom-color:currentColor;outline:none}
 .prog-next{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.page.article{padding-top:22px}

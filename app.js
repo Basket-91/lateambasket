@@ -921,7 +921,12 @@ function updateBand() {
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
     const key = ((pg && pg.id) || "").replace("page-", "") || location.pathname.split("/")[1] || "home";
     document.body.dataset.page = key; // sert à placer le ballon d'arrière-plan
-    const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
+    const h = pg && pg.querySelector(".page-heading,.section-heading");
+    if (pg && (pg.classList.contains("article") || !h)) { // article, fiche… : le contenu commence sous le bandeau de couleur
+      const hd = document.querySelector(".site-header"), Yy = window.scrollY, hb = hd ? hd.getBoundingClientRect().bottom + Yy : 0;
+      document.body.style.setProperty("--band", Math.round(Math.max(pg.getBoundingClientRect().top + Yy - 10, hb + 6)) + "px"); return;
+    }
+    if (!h) return;
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
     const hr = h.getBoundingClientRect();
     let band;
