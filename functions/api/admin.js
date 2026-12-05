@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env }) {
     const gi = a.game && Number.isInteger(+a.game.id) && /^\d{4}-\d{2}-\d{2}$/.test(a.game.date || "") ? { id: +a.game.id, date: a.game.date, label: String(a.game.label || "").slice(0, 90) } : null;
     const rec = { slug, title: title.slice(0, 160), cat: String(a.cat || "ACTU").toUpperCase().slice(0, 24), date, desc: String(a.desc || "").trim().slice(0, 300), body, sources, game: gi, img: cleanImg(a.img), pub: a.pub !== false, read: readMinutes(body), updated: new Date().toISOString().slice(0, 10) };
     await saveArticle(env, rec);
-    return J({ ok: true, slug });
+    return J({ ok: true, slug, img: !!rec.img });
   }
   return J({ error: "Action inconnue" }, 400);
 }

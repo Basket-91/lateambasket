@@ -63,7 +63,12 @@ button.tab.on{background:var(--orange);color:#111}
     <label>Adresse de la page <span style="text-transform:none;font-weight:400">(automatique si vide ; non modifiable ensuite)</span></label><input id="f-slug" placeholder="ex. mon-article">
     <label>Résumé (affiché dans les listes et sur Google, 150 caractères conseillés)</label><textarea id="f-desc" style="min-height:70px;font-family:inherit"></textarea>
     <label>Texte de l'article</label>
-    <div style="margin:0 0 6px"><button class="btn" id="tbl-open" type="button">▦ Insérer un tableau</button></div>
+    <div style="margin:0 0 6px"><button class="btn" id="tbl-open" type="button">▦ Insérer un tableau</button> <button class="btn" id="vid-open" type="button">▶ Insérer une vidéo</button> <button class="btn" id="img-ins" type="button">🖼 Insérer l'image sélectionnée</button></div>
+    <div id="vid-box" hidden style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px;margin-bottom:10px">
+      <p class="help" style="margin:0 0 6px">Colle l'adresse d'une vidéo <b>YouTube</b> ou <b>Vimeo</b> (lecteur intégré dans l'article), ou d'un post <b>Instagram, TikTok, X, Facebook…</b> (bouton « Voir la vidéo sur … » qui ouvre le lien).</p>
+      <input id="vid-src" placeholder="https://www.youtube.com/watch?v=…" style="width:100%">
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="vid-ins" type="button">Insérer dans l'article</button><button class="btn" id="vid-x" type="button">Annuler</button></div>
+    </div>
     <div id="tbl-box" hidden style="border:1px solid var(--line,#33415c);border-radius:10px;padding:12px;margin-bottom:10px">
       <p class="help" style="margin:0 0 6px"><b>Comment faire :</b> sélectionne ton tableau dans Excel, Google Sheets, Word ou une page web, copie-le (Ctrl+C), puis colle-le ici (Ctrl+V). La première ligne devient l'en-tête.</p>
       <textarea id="tbl-src" style="min-height:130px;font-family:inherit" placeholder="Colle ton tableau ici…"></textarea>
@@ -126,6 +131,10 @@ function fill(a){editing=a&&a.slug||null;$("#etitle").textContent=a?"Modifier l'
   $("#f-slug").value=a?a.slug:"";$("#f-slug").disabled=!!a;$("#f-desc").value=a?a.desc:"";$("#f-body").value=a?a.body:"";
   $("#f-src").value=a&&a.sources?a.sources.map(function(s){return s[0]+" | "+s[1]}).join("\n"):"";$("#f-pub").value=a&&a.pub===false?"0":"1";setGame(a&&a.game);imgFill(a);
   $("#del").hidden=!a;$("#preview").hidden=true;show("editor");window.scrollTo(0,0)}
+function insBlock(text){var b=$("#f-body"),p=b.selectionStart||0,v=b.value,pre=v.slice(0,p),post=v.slice(p);b.value=pre+(pre&&!/\n\n$/.test(pre)?(/\n$/.test(pre)?"\n":"\n\n"):"")+text+"\n\n"+post;b.focus()}
+$("#vid-open").onclick=function(){$("#vid-box").hidden=false;$("#vid-src").focus()};$("#vid-x").onclick=function(){$("#vid-box").hidden=true;$("#vid-src").value=""};
+$("#vid-ins").onclick=function(){var u=$("#vid-src").value.trim();if(!/^https?:\/\//.test(u)){alert("Colle une adresse complète commençant par https://");return}insBlock("@[video]("+u+")");$("#vid-box").hidden=true;$("#vid-src").value=""};
+$("#img-ins").onclick=function(){if(!IMG){alert("Choisis d'abord une image (clique sur une miniature).");return}var cap="Photo : "+IMG.credit+" · "+IMG.src+(IMG.src!=="Pexels"&&IMG.lic?" · "+IMG.lic:"");insBlock("!["+cap.replace(/[\[\]]/g,"")+"]("+IMG.url+")")};
 $("#tbl-open").onclick=function(){$("#tbl-box").hidden=false;$("#tbl-src").focus()};$("#tbl-x").onclick=function(){$("#tbl-box").hidden=true;$("#tbl-src").value=""};
 $("#tbl-ins").onclick=function(){var t=$("#tbl-src").value.replace(/\r/g,"").split("\n").filter(function(l){return l.trim()});if(!t.length)return;
   var rows=t.map(function(l){var c=l.indexOf("\t")>=0?l.split("\t"):l.indexOf("|")>=0?l.replace(/^\s*\||\|\s*$/g,"").split("|"):l.trim().split(/\s{2,}/);return c.map(function(x){return x.trim().replace(/\|/g,"/")})});
@@ -137,7 +146,7 @@ $("#go").onclick=function(){pw=$("#pw").value;load()};$("#pw").onkeydown=functio
 $("#new").onclick=function(){fill(null)};$("#back").onclick=load;
 $("#rows").onclick=async function(e){var s=e.target.getAttribute&&e.target.getAttribute("data-e");if(!s)return;try{var d=await api({action:"get",slug:s});fill(d.article)}catch(x){say(x.message)}};
 $("#prev").onclick=async function(){try{var d=await api({action:"preview",body:$("#f-body").value});$("#preview").innerHTML="<h1>"+esc($("#f-title").value)+"</h1>"+d.html;$("#preview").hidden=false;$("#preview").scrollIntoView({behavior:"smooth"})}catch(x){say(x.message)}};
-$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,img:IMG,game:gameVal(),pub:$("#f-pub").value==="1"}});await load();say('Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
+$("#save").onclick=async function(){try{var d=await api({action:"save",article:{slug:editing||$("#f-slug").value,title:$("#f-title").value,cat:$("#f-cat").value,date:$("#f-date").value,desc:$("#f-desc").value,body:$("#f-body").value,sourcesText:$("#f-src").value,img:IMG,game:gameVal(),pub:$("#f-pub").value==="1"}});await load();say((IMG&&!d.img?"⚠ Le serveur n\'a PAS enregistré l\'image : les fichiers du dossier functions ne sont pas à jour sur GitHub. ":"")+'Enregistré. <a href="/actu/'+d.slug+'" target="_blank">Voir la page</a> (peut mettre 2 minutes à se mettre à jour).',true)}catch(x){say(x.message)}};
 $("#del").onclick=async function(){if(!editing||!confirm("Supprimer définitivement cet article ?"))return;try{await api({action:"delete",slug:editing});await load();say("Article supprimé.",true)}catch(x){say(x.message)}};
 /* ---- Dernières news ---- */
 var newsT=null,newsData=null;

@@ -583,3 +583,12 @@ body[data-page="cup"]{--bs:820px;--dx:260px;--by:380px;--rot:21deg}
 .art-img figcaption{padding:7px 12px;font-size:12.5px;color:var(--muted)}.art-img figcaption a{color:var(--muted);text-decoration:underline}
 
 .news-art.has-img,body[data-theme="light"] .news-art.has-img{background-size:cover;background-position:center 25%;background-repeat:no-repeat;height:150px}
+
+/* Vidéos dans les articles */
+.article-body .vid{position:relative;aspect-ratio:16/9;margin:18px 0;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.article-body .vid.vid-v{aspect-ratio:9/16;max-width:360px;margin-left:auto;margin-right:auto}
+.article-body .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.article-body a.vid-card{display:flex;flex-direction:column;gap:2px;margin:18px 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);text-decoration:none}
+.article-body a.vid-card span{font-weight:800}.article-body a.vid-card small{color:var(--muted)}
+.article-body a.vid-card:hover{border-color:var(--orange)}
+.article-body figure.art-img{margin:18px 0}
