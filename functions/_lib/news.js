@@ -76,3 +76,21 @@ export async function getNews(env, force) {
   else if (prev && !merged.length) return { ...prev, errors: errors.concat(["Sources injoignables : dernière version conservée"]) };
   return out;
 }
+
+/* Texte complet d'un article ESPN (usage privé, pour la veille), traduit en français paragraphe par paragraphe */
+const storyText = html => dec(String(html || "").replace(/<\/p>|<br\s*\/?>|<\/h\d>|<\/li>/gi, "\n\n").replace(/<(script|style|figure|aside|iframe)[\s\S]*?<\/\1>/gi, " ")).split(/\n{1,}/).map(x => x.trim()).filter(Boolean);
+export async function getStory(env, url) {
+  let u; try { u = new URL(url); } catch (e) { throw new Error("Adresse invalide"); }
+  if (!/(^|\.)espn\.com$/.test(u.hostname)) throw new Error("Texte complet disponible uniquement pour les articles ESPN");
+  const gid = u.searchParams.get("gameId"), id = (u.pathname.match(/\/id\/(\d+)/) || [])[1];
+  let html = "";
+  if (gid) { const j = await (await get(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${gid}`)).json(); html = (j.article && (j.article.story || j.article.description)) || ""; }
+  else if (id) { const j = await (await get(`https://content.core.api.espn.com/v1/sports/news/${id}`)).json(); const h = (j.headlines && j.headlines[0]) || {}; html = h.story || h.description || ""; }
+  let en = storyText(html);
+  if (!en.length) throw new Error("Texte complet introuvable pour cet article");
+  en[0] = en[0].replace(/^[A-ZÀ-Ý .'-]{3,40}\s*(--|—|–)\s*(—|–|--)?\s*/, "").trim(); // retire « DALLAS -- — »
+  en = en.slice(0, 40);
+  let fr = [];
+  try { fr = await translate(en.map(x => x.slice(0, 1200))); } catch (e) {}
+  return { en, fr };
+}
