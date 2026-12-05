@@ -21,7 +21,7 @@ const FMVP = { 1980:"Magic Johnson", 1981:"Cedric Maxwell", 1982:"Magic Johnson"
 
 // Diffusions en France : fichier diffusions.json (à mettre à jour à la main ; beIN SPORTS annonce ~1 semaine à l'avance).
 // Chaque entrée : [coup d'envoi UTC, équipe, équipe, chaîne]
-const CH = { bein1: ["beIN SPORTS 1", "beIN 1", "bein"], bein2: ["beIN SPORTS 2", "beIN 2", "bein"], prime: ["Prime Video", "Prime Video", "prime"] };
+const CH = { bein1: ["beIN SPORTS 1", "beIN 1", "bein"], bein2: ["beIN SPORTS 2", "beIN 2", "bein"], bein3: ["beIN SPORTS 3", "beIN 3", "bein"], bein: ["beIN SPORTS", "beIN", "bein"], prime: ["Prime Video", "Prime Video", "prime"] };
 const TV = { list: [], loaded: false, updated: "" };
 async function loadDiffusions() {
   try {

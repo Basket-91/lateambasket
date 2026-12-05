@@ -1,7 +1,7 @@
 // /programme-tv — page rendue côté serveur à partir de diffusions.json (indexable par Google).
 import { page, html, esc, dot, TEAMS } from "./_lib/layout.js";
 
-const CH = { bein1: ["beIN SPORTS 1", "bein"], bein2: ["beIN SPORTS 2", "bein"], prime: ["Prime Video", "prime"] };
+const CH = { bein1: ["beIN SPORTS 1", "bein"], bein2: ["beIN SPORTS 2", "bein"], bein3: ["beIN SPORTS 3", "bein"], bein: ["beIN SPORTS", "bein"], prime: ["Prime Video", "prime"] };
 const DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" });
 const KEY = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
 const HOUR = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
