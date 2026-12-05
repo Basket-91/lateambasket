@@ -5,7 +5,7 @@ const to = (p, ms = 8000) => Promise.race([p, new Promise((_, r) => setTimeout((
 
 async function commons(q) {
   const u = new URL("https://commons.wikimedia.org/w/api.php");
-  const p = { action: "query", format: "json", generator: "search", gsrnamespace: "6", gsrsearch: q + " filetype:bitmap", gsrlimit: "20", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1200" };
+  const p = { action: "query", format: "json", generator: "search", gsrnamespace: "6", gsrsearch: q + " filetype:bitmap", gsrlimit: "20", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280" };
   for (const k in p) u.searchParams.set(k, p[k]);
   const r = await to(fetch(u, { headers: UA })); if (!r.ok) throw new Error("Commons HTTP " + r.status);
   const pages = Object.values(((await r.json()).query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
@@ -14,7 +14,7 @@ async function commons(q) {
     const i = (pg.imageinfo || [])[0]; if (!i || !/^image\/(jpeg|png)$/.test(i.mime || "") || (i.width || 0) < 800) continue;
     const m = i.extmetadata || {}, lic = strip(m.LicenseShortName && m.LicenseShortName.value);
     if (!/^(CC BY(-SA)? |CC0|Public domain|PD)/i.test(lic) || /NC|ND/.test(lic)) continue;   // uniquement les licences autorisant l'usage commercial
-    out.push({ src: "Wikimedia Commons", url: i.thumburl || i.url, thumb: (i.thumburl || i.url).replace(/\/\d+px-/, "/320px-"), credit: strip(m.Artist && m.Artist.value).slice(0, 80) || "Auteur inconnu", lic, link: i.descriptionurl, alt: strip(m.ImageDescription && m.ImageDescription.value).slice(0, 120) });
+    out.push({ src: "Wikimedia Commons", url: i.thumburl || i.url, thumb: (i.thumburl || i.url).replace(/\/\d+px-/, "/330px-"), credit: strip(m.Artist && m.Artist.value).slice(0, 80) || "Auteur inconnu", lic, link: i.descriptionurl, alt: strip(m.ImageDescription && m.ImageDescription.value).slice(0, 120) });
     if (out.length >= 6) break;
   }
   return out;
@@ -33,7 +33,7 @@ async function pexels(q, key) {
 export async function searchImages(env, q) {
   q = String(q || "").trim().slice(0, 120); if (!q) return { items: [], errors: [] };
   const errors = [], jobs = [commons(q).catch(e => { errors.push("Wikimedia Commons : " + e.message); return []; })];
-  jobs.push(openverse(q).catch(e => { errors.push("Openverse : " + e.message); return []; }));
+  jobs.push(openverse(q).catch(e => { if (!/429/.test(e.message)) errors.push("Openverse : " + e.message); return []; }));   // 429 : quota anonyme atteint, on l'ignore
   if (env.PEXELS_KEY) jobs.push((async () => { try { let r = await pexels(q, env.PEXELS_KEY); if (r.length < 3) r = r.concat(await pexels("basketball", env.PEXELS_KEY)); return r.slice(0, 6); } catch (e) { errors.push("Pexels : " + e.message); return []; } })());
   const res = await Promise.all(jobs);
   const seen = new Set();
