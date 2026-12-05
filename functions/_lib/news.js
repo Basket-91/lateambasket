@@ -20,17 +20,24 @@ export function parseRss(xml, src, kind) {
   }).filter(x => x.title && x.url && x.t);
 }
 
+const INS_RE = /charania|wojnarowski|marc stein|jake fischer|chris haynes|givony|windhorst|\bshams\b|\bwoj\b/i;
+function bingLink(u) { try { const x = new URL(u).searchParams.get("url"); return x || u; } catch (e) { return u; } }
+async function firstOk(urls, parse) { let err; for (const u of urls) { try { const r = await parse(await get(u)); if (r.length) return r; err = new Error("flux vide"); } catch (e) { err = e; } } throw err; }
+
 async function fetchAll() {
   const errors = [], items = [];
+  const ins = encodeURIComponent("(" + INSIDERS.map(n => '"' + n + '"').join(" OR ") + ") NBA");
+  const rss = (src, kind) => async r => parseRss(await r.text(), src, kind);
   const jobs = [
-    ["ESPN", async () => parseEspn(await (await get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=40")).json())],
-    ["NBA.com", async () => parseRss(await (await get("https://www.nba.com/rss/nba_rss.xml")).text(), "NBA.com", "nba")],
-    ["Insiders", async () => {
-      const q = encodeURIComponent("(" + INSIDERS.map(n => '"' + n + '"').join(" OR ") + ") NBA when:2d");
-      return parseRss(await (await get(`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`)).text(), "Insider", "insider");
-    }],
+    ["ESPN", async () => { try { return parseEspn(await (await get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=40")).json()); } catch (e) { return firstOk(["https://www.espn.com/espn/rss/nba/news"], rss("ESPN", "espn")); } }],
+    ["NBA.com", () => firstOk(["https://www.nba.com/news/rss.xml", "https://www.nba.com/rss/nba_rss.xml", "https://www.nba.com/feeds/news.rss"], rss("NBA.com", "nba")).catch(() => [])],
+    ["Presse (CBS)", () => firstOk(["https://www.cbssports.com/rss/headlines/nba/"], rss("CBS Sports", "press"))],
+    ["Presse (Yahoo)", () => firstOk(["https://sports.yahoo.com/nba/rss/"], rss("Yahoo Sports", "press"))],
+    ["Insiders", () => firstOk([`https://news.google.com/rss/search?q=${ins}%20when:2d&hl=en-US&gl=US&ceid=US:en`], rss("Insider", "insider")).catch(() => firstOk([`https://www.bing.com/news/search?q=${ins}&format=rss&setmkt=en-US`], async r => { const x = await r.text(); return (x.match(/<item[\s>][\s\S]*?<\/item>/gi) || []).map(it => ({ t: Date.parse(tag(it, "pubDate")), src: "Insider · " + (tag(it, "News:Source") || "presse"), kind: "insider", title: tag(it, "title"), desc: tag(it, "description").slice(0, 300), url: bingLink(tag(it, "link")) })).filter(x => x.title && x.url && x.t); }))],
   ];
   await Promise.all(jobs.map(async ([n, f]) => { try { items.push(...await f()); } catch (e) { errors.push(n + " : " + (e.message || "erreur")); } }));
+  // Les articles de la presse qui citent un insider sont rangés dans « Insiders »
+  items.forEach(x => { if (x.kind !== "insider" && INS_RE.test(x.title + " " + x.desc)) { x.src = "Insider · " + x.src; x.kind = "insider"; } });
   return { items, errors };
 }
 
