@@ -432,20 +432,18 @@ body:not([data-theme="light"]) .main-nav{background:#ffffff0d;border-color:#2f7b
 .primary-button{box-shadow:0 8px 24px #2f7bff55}
 .panel,.team-card,.news-card,.table-panel{border-color:var(--line)}
 .panel{box-shadow:0 10px 30px #0003}
-.ticker-shell{background:var(--top);border-bottom:1px solid #1b2c52}
+.ticker-shell{background:#050914;border-bottom:1px solid #1b2c52}
 .tcard{background:#101b33;border-color:#243a66}
 .theme-toggle{background:#ffffff0d;border-color:#2f7bff40}
 .theme-icon{color:var(--orange2)}
 @media(max-width:600px){body:not([data-theme="light"]){--band:650px}}
 
 /* ---------- Mode clair : Coconut Milk #EBE9DD / Sage #A8A696 / Warm Beige #D4C7AF / Taupe #766B5D ---------- */
-body[data-theme="light"]{--band:200px}
-body[data-theme="light"] .site-header{padding-bottom:34px}
-body[data-theme="light"] main.container{padding-top:28px}
+body[data-theme="light"]{--band:480px}
 body[data-theme="light"]{--bg:#EBE9DD;--card:#F5F2E9;--card2:#E6E1D1;--text:#2E2923;--muted:#6B6254;--line:#D4C7AF;--line2:#B7AD97;--orange:#766B5D;--orange2:#5C5245;--stat:#b4540d;--top:#A8A696;
  background:linear-gradient(180deg,var(--top) 0,var(--top) var(--band),#766B5D var(--band),#766B5D calc(var(--band) + 4px),var(--bg) calc(var(--band) + 4px)) no-repeat;background-color:var(--bg)}
 body[data-theme="light"] :is(.ticker-shell,.site-header){--text:#2E2923;--muted:#4A4438;--card:#ffffff4d;--card2:#ffffff70;--line:#0000001f;color:#2E2923}
-body[data-theme="light"] .ticker-shell{background:#A8A696}
+body[data-theme="light"] .ticker-shell{background:#979584}
 body[data-theme="light"] .tcard{background:#F3F0E6;border-color:#CFC9B8;color:#2E2923}
 body[data-theme="light"] .tc-row.lose,body[data-theme="light"] .tc-row.lose .sc{color:#8A8374}
 body[data-theme="light"] .tc-state,body[data-theme="light"] .tc-pend,body[data-theme="light"] .tcard .tc-foot,body[data-theme="light"] .tc-row .rec{color:#6B6254}
@@ -475,3 +473,8 @@ body[data-theme="light"] .feature-card{background:linear-gradient(135deg,#5F564A
 body[data-theme="light"] .feature-card .primary-button{background:#EBE9DD;color:#2E2923;box-shadow:0 8px 20px #0003}
 body[data-theme="light"] .feature-card p{color:#F1EEE3}
 body[data-theme="light"] .ticker-shell{border-bottom:0}
+
+/* actualités en mode clair : plus de bleu */
+body[data-theme="light"] .news-art{background:linear-gradient(135deg,#766B5D,#8E8B7A);color:#EBE9DD}
+body[data-theme="light"] .news-copy small{color:#5C5245}
+body[data-theme="light"] .news-card{background:#F3F0E6;border-color:#D4C7AF}

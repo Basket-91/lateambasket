@@ -906,7 +906,6 @@ function init() {
 /* Ligne de démarcation : suit le bas du titre de la page (zone sombre au-dessus, ardoise en dessous) */
 function updateBand() {
   try {
-    if (document.body.dataset.theme === "light") { const hd = document.querySelector(".site-header"); if (hd) { document.body.style.setProperty("--band", Math.round(hd.getBoundingClientRect().bottom + window.scrollY - 6) + "px"); return; } }
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
     const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
