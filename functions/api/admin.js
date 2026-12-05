@@ -2,7 +2,7 @@
 import { md, readMinutes } from "../_lib/md.js";
 import { getNews, getStory } from "../_lib/news.js";
 import { searchImages, cleanImg } from "../_lib/images.js";
-import { getStats } from "../_lib/cfstats.js";
+import { getStats } from "../_lib/hits.js";
 import { listArticles, getArticle, saveArticle, deleteArticle } from "../_lib/store.js";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const eq = (a, b) => { let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; };
@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "images") { try { return J(await searchImages(env, b.q)); } catch (e) { return J({ items: [], errors: [e.message] }); } }
   if (b.action === "stats") return J(await getStats(env));
   if (b.action === "news") return J(await getNews(env, !!b.force));
-  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 73 });
+  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 74 });
   if (b.action === "get") { const a = await getArticle(env, String(b.slug || "")); return a ? J({ article: a }) : J({ error: "Introuvable" }, 404); }
   if (b.action === "preview") return J({ html: md(String(b.body || "")) });
   if (b.action === "delete") { const s = String(b.slug || ""); if (!s) return J({ error: "slug manquant" }, 400); await deleteArticle(env, s); return J({ ok: true }); }

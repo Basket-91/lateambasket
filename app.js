@@ -1043,3 +1043,13 @@ document.addEventListener("click", e => {
 });
 
 document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const el = e.target.closest && e.target.closest("[data-pname]"); if (el) openPlayerByName(el.dataset.pname); });
+
+/* Compteur de visites anonyme (aucun cookie, aucun identifiant) : un seul envoi par chargement de page */
+(function () {
+  try {
+    if (/^\/admin/.test(location.pathname) || localStorage.getItem("ltb-nocount") || !navigator.sendBeacon) return;
+    var r = document.referrer, visit = !r;
+    if (r) { try { visit = new URL(r).host !== location.host; } catch (e) { visit = true; } }
+    navigator.sendBeacon("/api/hit", visit ? "1" : "0");
+  } catch (e) {}
+})();
