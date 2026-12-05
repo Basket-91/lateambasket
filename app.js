@@ -910,9 +910,11 @@ function init() {
 function updateBand() {
   try {
     const pg = document.querySelector(".page.active") || document.querySelector("main .page");
+    const key = ((pg && pg.id) || "").replace("page-", "") || location.pathname.split("/")[1] || "home";
+    document.body.dataset.page = key; // sert à placer le ballon d'arrière-plan
     const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
     const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
-    const hr = h.getBoundingClientRect(), key = (pg.id || "").replace("page-", "") || location.pathname.split("/")[1] || "";
+    const hr = h.getBoundingClientRect();
     let band;
     const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket"), intro = pg.querySelector(".bracket-intro");
     if (day && stats) band = (bot(stats.getBoundingClientRect()) + top(day.getBoundingClientRect())) / 2; // Programme TV : entre les compteurs de matchs et la 1re date

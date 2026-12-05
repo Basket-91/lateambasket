@@ -513,3 +513,29 @@ td.col-pts{color:#5b9bff;font-weight:900}th.col-pts{color:#5b9bff}
 td.ev,th.ev{color:var(--text);font-weight:800}
 body:not([data-theme="light"]) .ticker-shell{background:#16233d;border-bottom:1px solid #243a66}
 body[data-theme="light"] td.col-pts,body[data-theme="light"] th.col-pts{color:#5C5245}
+
+/* ---------- Ballon de basket en arrière-plan (maj48) ---------- */
+body{position:relative;overflow-x:clip;--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='%236aa7ff' stroke-width='3'%3E%3Ccircle cx='200' cy='200' r='190'/%3E%3Cpath d='M10 200H390M200 10V390'/%3E%3Cpath d='M62 66C130 120 130 280 62 334M338 66C270 120 270 280 338 334'/%3E%3C/svg%3E");--ball-o:.13}
+body[data-theme="light"]{--ball:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='%23766B5D' stroke-width='3'%3E%3Ccircle cx='200' cy='200' r='190'/%3E%3Cpath d='M10 200H390M200 10V390'/%3E%3Cpath d='M62 66C130 120 130 280 62 334M338 66C270 120 270 280 338 334'/%3E%3C/svg%3E");--ball-o:.16}
+body::before{content:"";position:absolute;top:300px;right:-200px;width:700px;height:700px;background:var(--ball) no-repeat center/contain;opacity:var(--ball-o);pointer-events:none;z-index:0}
+.site-header,main,footer,.site-footer{position:relative;z-index:1}
+.ticker-shell{position:relative;z-index:2}
+body[data-page="home"]::before{top:300px;right:-120px;width:900px;height:900px}
+body[data-page="calendar"]::before,body[data-page="calendrier"]::before{top:380px;right:auto;left:-220px;width:760px;height:760px}
+body[data-page="teams"]::before,body[data-page="equipes"]::before{top:520px;right:-170px;width:820px;height:820px}
+body[data-page="players"]::before,body[data-page="joueurs"]::before{top:300px;right:auto;left:-260px;width:800px;height:800px}
+body[data-page="stats"]::before,body[data-page="statistiques"]::before{top:340px;right:-110px;width:700px;height:700px}
+body[data-page="standings"]::before,body[data-page="classement"]::before{top:430px;right:auto;left:-190px;width:780px;height:780px}
+body[data-page="playoffs"]::before{top:260px;right:-210px;width:900px;height:900px}
+body[data-page="programme-tv"]::before{top:360px;right:auto;left:-170px;width:760px;height:760px}
+@media(max-width:700px){body::before,body[data-page]::before{top:260px;right:-170px;left:auto;width:420px;height:420px;opacity:calc(var(--ball-o) * .8)}}
+/* ballon incliné, angle différent selon la page */
+body::before{transform:rotate(var(--rot,-22deg))}
+body[data-page="home"]{--rot:-24deg}
+body[data-page="calendar"],body[data-page="calendrier"]{--rot:28deg}
+body[data-page="teams"],body[data-page="equipes"]{--rot:-38deg}
+body[data-page="players"],body[data-page="joueurs"]{--rot:17deg}
+body[data-page="stats"],body[data-page="statistiques"]{--rot:-16deg}
+body[data-page="standings"],body[data-page="classement"]{--rot:36deg}
+body[data-page="playoffs"]{--rot:-30deg}
+body[data-page="programme-tv"]{--rot:23deg}
