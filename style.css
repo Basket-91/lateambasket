@@ -507,3 +507,9 @@ table.box th[data-dir="desc"]::after{content:" ▼";font-size:10px;color:var(--o
 table.box th[data-dir="asc"]::after{content:" ▲";font-size:10px;color:var(--orange2)}
 .text-button{white-space:nowrap}
 .brand-logo{width:clamp(120px,11.5vw,180px)}
+
+/* maj47 : points en bleu, éval en blanc, bandeau des matchs de la couleur du corps */
+td.col-pts{color:#5b9bff;font-weight:900}th.col-pts{color:#5b9bff}
+td.ev,th.ev{color:var(--text);font-weight:800}
+body:not([data-theme="light"]) .ticker-shell{background:#16233d;border-bottom:1px solid #243a66}
+body[data-theme="light"] td.col-pts,body[data-theme="light"] th.col-pts{color:#5C5245}
