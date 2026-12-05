@@ -131,19 +131,20 @@ function openNews(){show("news");loadNews(false);stopNews();newsT=setInterval(fu
 $("#n-f").onchange=renderNews;$("#n-m").onchange=renderNews;$("#n-r").onclick=function(){loadNews(true)};
 var CATMAP={"Wembanyama / Kobe":"ACTU","Blessure / retour":"BLESSURE","Trade / contrat":"TRADE","NBA Cup":"NBA CUP","Playoffs":"PLAYOFFS","Français":"FRANÇAIS","Sanction / polémique":"ACTU","Palmarès":"PALMARÈS","Record":"RECORD","Draft / jeunes":"DRAFT"};
 async function getStoryFR(x){try{return await api({action:"story",url:x.url})}catch(e){return null}}
-function sentences(t,n){var m=t.match(/[^.!?]+[.!?]+(\s|$)/g)||[t];return m.slice(0,n).join("").trim()}
+function sentences(t,n){var m=t.match(/[^.!?]+[.!?]+(\s|$)/g)||[t],o="";for(var i=0;i<m.length&&i<n;i++){if((o+m[i]).length>300&&o)break;o+=m[i]}o=o.trim();return o.length>300?o.slice(0,o.lastIndexOf(" ",297))+"…":o}
 $("#n-l").onclick=async function(e){var t=e.target,i=t.getAttribute&&t.getAttribute("data-w"),k=t.getAttribute&&t.getAttribute("data-s");
   if(k!=null){var x0=$("#n-l").__items[+k],box=document.getElementById("st"+k);t.textContent="Chargement…";var d0=await getStoryFR(x0);t.textContent="Texte complet";
-    box.innerHTML=d0?'<div class="story">'+(d0.fr&&d0.fr.length?d0.fr:d0.en).map(function(p){return '<p>'+esc(p)+'</p>'}).join("")+'<p class="orig">Texte de veille traduit automatiquement : à réécrire avec tes propres mots avant publication.</p></div>':'<p class="help">Texte complet indisponible pour cette source.</p>';return}
+    box.innerHTML=d0?'<div class="story">'+(d0.fr&&d0.fr.length?d0.fr:d0.en).map(function(p){return '<p>'+esc(p)+'</p>'}).join("")+'<p class="orig">'+(d0.fr&&d0.fr.length?"Texte de veille traduit automatiquement : à réécrire avec tes propres mots avant publication.":"Traduction indisponible"+(d0.trErr?" ("+esc(d0.trErr)+")":"")+" : texte original affiché.")+'</p></div>':'<p class="help">Texte complet indisponible pour cette source.</p>';return}
   if(i==null)return;var x=$("#n-l").__items[+i];t.textContent="Chargement…";
   var d=/espn\.com/.test(x.url)?await getStoryFR(x):null;t.textContent="Rédiger un article";
   var paras=d?(d.fr&&d.fr.length?d.fr:d.en):[(x.frDesc||x.desc||"").replace(/^[A-ZÀ-Ý .'-]{3,40}\s*(--|—|–)\s*(—|–|--)?\s*/,"")];
   var lede=(paras[0]||"").replace(/^[—–-]\s*/,"");
   fill(null);$("#f-title").value=x.fr||x.title;
-  $("#f-desc").value=sentences(paras.slice(0,2).join(" ").replace(/^[—–-]\s*/,""),2).slice(0,300);
+  $("#f-desc").value=sentences(paras.slice(0,2).join(" ").replace(/^[—–-]\s*/,""),2);
   $("#f-src").value=x.src.replace(/^Insider · /,"")+" | "+x.url;
   $("#f-body").value="## Ce qu'il faut retenir\n\n"+paras.join("\n\n")+"\n\n## Notre analyse\n\n";
-  var c=(x.p&&x.p.length&&CATMAP[x.p[0].l])||"ACTU";setCat(c);$("#f-pub").value="0"};
+  var c=(x.p&&x.p.length&&CATMAP[x.p[0].l])||"ACTU";setCat(c);$("#f-pub").value="0";
+  if(d&&!(d.fr&&d.fr.length))say("Traduction automatique indisponible"+(d.trErr?" ("+esc(d.trErr)+")":"")+" : le texte est en anglais.");};
 $("#tabs").onclick=function(e){var t=e.target.getAttribute&&e.target.getAttribute("data-t");if(t==="news")openNews();else if(t==="list")load()};
 if(pw)load();
 })();
