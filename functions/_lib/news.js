@@ -1,7 +1,7 @@
 // Agrégateur d'actualités NBA pour l'administration : ESPN (JSON), NBA.com (RSS), insiders (Google Actualités, sans clé).
 // Traduction automatique en français (service gratuit sans clé), résultat mis en cache dans KV.
 const UA = { "User-Agent": "Mozilla/5.0 (compatible; LaTeamBasket/1.0)" };
-const TTL = 10 * 60 * 1000, MAX = 40;
+const TTL = 10 * 60 * 1000, MAX = 80;
 const INSIDERS = ["Shams Charania", "Adrian Wojnarowski", "Marc Stein", "Jake Fischer", "Chris Haynes", "Jonathan Givony", "Brian Windhorst"];
 
 const dec = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, " ").trim();
@@ -29,7 +29,7 @@ async function fetchAll() {
   const ins = encodeURIComponent("(" + INSIDERS.map(n => '"' + n + '"').join(" OR ") + ") NBA");
   const rss = (src, kind) => async r => parseRss(await r.text(), src, kind);
   const jobs = [
-    ["ESPN", async () => { try { return parseEspn(await (await get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=40")).json()); } catch (e) { return firstOk(["https://www.espn.com/espn/rss/nba/news"], rss("ESPN", "espn")); } }],
+    ["ESPN", async () => { try { return parseEspn(await (await get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=100")).json()); } catch (e) { return firstOk(["https://www.espn.com/espn/rss/nba/news"], rss("ESPN", "espn")); } }],
     ["NBA.com", () => firstOk(["https://www.nba.com/news/rss.xml", "https://www.nba.com/rss/nba_rss.xml", "https://www.nba.com/feeds/news.rss"], rss("NBA.com", "nba")).catch(() => [])],
     ["Presse (CBS)", () => firstOk(["https://www.cbssports.com/rss/headlines/nba/"], rss("CBS Sports", "press"))],
     ["Presse (Yahoo)", () => firstOk(["https://sports.yahoo.com/nba/rss/"], rss("Yahoo Sports", "press"))],
