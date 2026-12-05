@@ -22,8 +22,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1
 button.tab.on{background:var(--orange);color:#111}
 .ni{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
 .ni .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
-.ni.red{border-left:5px solid #ff4d5a}.ni.green{border-left:5px solid #2fd08a}.ni.red h3{color:#ff7a84}.ni.green h3{color:#4be3a2}
-.pr{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;letter-spacing:.03em}.pr.red{background:#4a1a20;color:#ff8a93}.pr.green{background:#123826;color:#5eeaa8}
+.ni.red{border-left:5px solid #ff4d5a}.ni.green{border-left:5px solid #2fd08a}.ni.blue{border-left:5px solid #4da3ff}.ni.orange{border-left:5px solid #ff9f43}.ni.violet{border-left:5px solid #b07cff}.ni.gold{border-left:5px solid #f5c542}.ni.teal{border-left:5px solid #2ec4d6}
+.ni.red h3{color:#ff7a84}.ni.green h3{color:#4be3a2}.ni.blue h3{color:#7dbbff}.ni.orange h3{color:#ffb56e}.ni.violet h3{color:#c7a3ff}.ni.gold h3{color:#f8d466}.ni.teal h3{color:#63d9e8}
+.pr{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;letter-spacing:.03em}
+.pr.red{background:#4a1a20;color:#ff8a93}.pr.green{background:#123826;color:#5eeaa8}.pr.blue{background:#12304f;color:#7dbbff}.pr.orange{background:#4a2c12;color:#ffb56e}.pr.violet{background:#33214f;color:#c7a3ff}.pr.gold{background:#463a10;color:#f8d466}.pr.teal{background:#0f3b42;color:#63d9e8}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0}
 .ni h3{margin:6px 0 4px;font-size:17px;line-height:1.35}.ni p{margin:4px 0;color:var(--muted);font-size:14.5px}
 .ni .orig{font-size:12.5px;opacity:.7;font-style:italic}.ni .act{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}.ni .act a,.ni .act button{font-size:14px;padding:6px 14px}
@@ -37,9 +39,9 @@ button.tab.on{background:var(--orange);color:#111}
 <nav id="tabs" class="row" hidden style="margin:10px 0"><button class="btn tab on" data-t="list">Articles</button><button class="btn tab" data-t="news">Dernières news</button></nav>
 
 <section id="news" hidden>
-  <div class="row"><h2 style="margin:6px 0">Dernières news NBA</h2><select id="n-f" style="flex:0 0 190px"><option value="">Toutes les sources</option><option value="espn">ESPN</option><option value="nba">NBA.com</option><option value="insider">Insiders (Shams, Woj…)</option><option value="press">Presse (CBS, Yahoo)</option><option value="prio">⚑ Prioritaires (rouge + vert)</option></select><button class="btn" id="n-r">↻ Actualiser</button></div>
+  <div class="row"><h2 style="margin:6px 0">Dernières news NBA</h2><select id="n-f" style="flex:0 0 190px"><option value="">Toutes les sources</option><option value="espn">ESPN</option><option value="nba">NBA.com</option><option value="insider">Insiders (Shams, Woj…)</option><option value="press">Presse (CBS, Yahoo)</option><option value="prio">⚑ Prioritaires (rouge + vert)</option></select><select id="n-m" style="flex:0 0 170px"><option value="">Tous les motifs</option><option>Wembanyama / Kobe</option><option>Blessure / retour</option><option>Trade / contrat</option><option>NBA Cup</option><option>Playoffs</option><option>Français</option><option>Sanction / polémique</option><option>Palmarès</option><option>Record</option><option>Draft / jeunes</option></select><button class="btn" id="n-r">↻ Actualiser</button></div>
   <p class="help" id="n-s"></p>
-  <div class="leg"><span><span class="pr red">ROUGE</span> Wembanyama, Kobe · blessures et retours · transactions, contrats, coachs, dirigeants</span><span><span class="pr green">VERT</span> NBA Cup · Playoffs</span></div>
+  <div class="leg"><span><span class="pr red">ROUGE</span> Wembanyama/Kobe · Blessure · Transaction</span><span><span class="pr green">VERT</span> NBA Cup · Playoffs</span><span><span class="pr blue">BLEU</span> Français</span><span><span class="pr orange">ORANGE</span> Sanction</span><span><span class="pr violet">VIOLET</span> Palmarès</span><span><span class="pr gold">DORÉ</span> Record</span><span><span class="pr teal">TURQUOISE</span> Draft / jeunes</span></div>
   <div id="n-e"></div><div id="n-l"></div>
   <p class="help">Sources : flux publics d'ESPN, de CBS Sports, de Yahoo Sports et de NBA.com (si disponible), et articles de presse qui reprennent les annonces des insiders (Shams Charania, Adrian Wojnarowski, Marc Stein, Jake Fischer, Chris Haynes…), via Google Actualités. Les publications X elles-mêmes ne sont pas accessibles gratuitement. Traduction automatique : à relire avant de t'en servir. Actualisation automatique toutes les 10 minutes tant que cet onglet est ouvert.</p>
 </section>
@@ -97,26 +99,32 @@ function hhmm(t){return new Date(t).toLocaleString("fr-FR",{timeZone:"Europe/Par
 var RULES=[
  ["red","Wembanyama / Kobe",/wembanyama|\bwemby\b|kobe/i],
  ["red","Blessure / retour",/injur|ruled out|out for|out indefinitely|surgery|\bMRI\b|torn|sprain|strain|fractur|sidelined|day-to-day|questionable|doubtful|return(s|ing)? (from|to the lineup)|cleared to (play|return)|set to return|expected to return|blessure|opér|forfait|indisponible|retour de/i],
- ["red","Transaction / contrat",/\btrade[ds]?\b|trading|trade (talks|market|request)|waive[ds]?|buyout|released|contract|extension|re-?sign|free agen|signs? (a|with)|signing|two-way|fired|\bhires?\b|hired|parts? ways|steps? down|interim|general manager|front office|president of basketball|head coach|échange|prolong|licenci|limog|contrat|agent libre/i],
+ ["red","Trade / contrat",/\btrade[ds]?\b|trading|trade (talks|market|request)|waive[ds]?|buyout|released|contract|extension|re-?sign|free agen|signs? (a|with)|signing|two-way|fired|\bhires?\b|hired|parts? ways|steps? down|interim|general manager|front office|president of basketball|head coach|échange|prolong|licenci|limog|contrat|agent libre/i],
  ["green","NBA Cup",/nba cup|in-season tournament|coupe nba/i],
- ["green","Playoffs",/playoff|play-in|postseason|nba finals|conference finals|finale/i]
+ ["green","Playoffs",/playoff|play-in|postseason|nba finals|conference finals|finale/i],
+ ["blue","Français",/gobert|evan fournier|risacher|alex(andre)? sarr|bilal coulibaly|yabusele|batum|ousmane dieng|salaun|diawara|beringer|essengue|killian hayes|french|\bfrance\b|frenchman|\bbleus\b|français/i],
+ ["orange","Sanction / polémique",/suspend|suspension|\bfined?\b|ejected|technical foul|flagrant|league office|discipline|altercation|feud|controvers|backlash|criticiz|sanction|amende|suspendu|polémique/i],
+ ["violet","Palmarès",/\bMVP\b|all-star|player of the (week|month)|rookie of the (month|year)|defensive player|sixth man|most improved|all-nba|\baward|ballot|trophée|meilleur joueur de la/i],
+ ["gold","Record",/\brecord|milestone|career-high|career high|historic|first player|triple-double|triple double|quadruple|\d{1,2},?000 (career )?points|all-time|longest|streak|série de victoires/i],
+ ["teal","Draft / jeunes",/\bdraft|prospect|lottery|g league|rookie|\bNCAA\b|college|espoir/i]
 ];
-function prio(x){var t=[x.title,x.fr,x.desc,x.frDesc].join(" ");for(var i=0;i<RULES.length;i++){if(RULES[i][2].test(t))return{c:RULES[i][0],l:RULES[i][1]}}return null}
+function prio(x){var t=[x.title,x.fr,x.desc,x.frDesc].join(" "),o=[];RULES.forEach(function(r){if(r[2].test(t)&&!o.some(function(q){return q.l===r[1]}))o.push({c:r[0],l:r[1]})});return o}
 function renderNews(){
   if(!newsData)return; var f=$("#n-f").value;
   newsData.items.forEach(function(x){x.p=prio(x)});
-  var L=newsData.items.filter(function(x){return !f||(f==="prio"?!!x.p:x.kind===f)});
+  var m=$("#n-m").value;
+  var L=newsData.items.filter(function(x){return (!f||(f==="prio"?x.p.some(function(q){return q.c==="red"||q.c==="green"}):x.kind===f))&&(!m||x.p.some(function(q){return q.l===m}))});
   $("#n-e").innerHTML=(newsData.errors||[]).map(function(e){return '<div class="msg err">'+esc(e)+'</div>'}).join("");
   $("#n-s").textContent=L.length+" news · mis à jour à "+new Date(newsData.t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
   $("#n-l").innerHTML=L.map(function(x,i){var T=x.fr||x.title;
-    return '<div class="ni'+(x.p?' '+x.p.c:'')+'"><div class="meta">'+(x.p?'<span class="pr '+x.p.c+'">'+esc(x.p.l)+'</span>':'')+'<span class="tag">'+esc(x.src)+'</span><span>'+hhmm(x.t)+'</span></div><h3>'+esc(T)+'</h3>'+(x.frDesc||x.desc?'<p>'+esc(x.frDesc||x.desc)+'</p>':'')+(x.fr&&x.fr!==x.title?'<p class="orig">'+esc(x.title)+'</p>':'')+'<div class="act"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a><button class="btn" data-w="'+i+'">Rédiger un article</button></div></div>'}).join("")||'<p class="help">Aucune news pour le moment.</p>';
+    return '<div class="ni'+(x.p.length?' '+x.p[0].c:'')+'"><div class="meta"><span class="tag">'+esc(x.src)+'</span><span>'+hhmm(x.t)+'</span>'+x.p.slice(0,3).map(function(q){return '<span class="pr '+q.c+'">'+esc(q.l)+'</span>'}).join('')+'</div><h3>'+esc(T)+'</h3>'+(x.frDesc||x.desc?'<p>'+esc(x.frDesc||x.desc)+'</p>':'')+(x.fr&&x.fr!==x.title?'<p class="orig">'+esc(x.title)+'</p>':'')+'<div class="act"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a><button class="btn" data-w="'+i+'">Rédiger un article</button></div></div>'}).join("")||'<p class="help">Aucune news pour le moment.</p>';
   $("#n-l").__items=L;
 }
 async function loadNews(force){
   try{$("#n-s").textContent="Chargement…";newsData=await api({action:"news",force:!!force});renderNews()}catch(x){say(x.message)}
 }
 function openNews(){show("news");loadNews(false);stopNews();newsT=setInterval(function(){loadNews(false)},600000)}
-$("#n-f").onchange=renderNews;$("#n-r").onclick=function(){loadNews(true)};
+$("#n-f").onchange=renderNews;$("#n-m").onchange=renderNews;$("#n-r").onclick=function(){loadNews(true)};
 $("#n-l").onclick=function(e){var i=e.target.getAttribute&&e.target.getAttribute("data-w");if(i==null)return;var x=$("#n-l").__items[+i];
   fill(null);$("#f-title").value=x.fr||x.title;$("#f-desc").value=x.frDesc||x.desc||"";$("#f-src").value=x.src.replace(/^Insider · /,"")+" | "+x.url;$("#f-body").value="## Ce qu'il faut retenir\n\n"+(x.frDesc||x.desc||"")+"\n\n## Notre analyse\n\n";$("#f-pub").value="0"};
 $("#tabs").onclick=function(e){var t=e.target.getAttribute&&e.target.getAttribute("data-t");if(t==="news")openNews();else if(t==="list")load()};
