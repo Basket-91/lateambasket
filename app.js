@@ -804,6 +804,7 @@ function navigate(page, opts = {}) {
   window.scrollTo({ top: 0, behavior: opts.push === false ? "auto" : "smooth" });
   $(".main-nav").classList.remove("open");
   if (LOADERS[page]) LOADERS[page]();
+  scheduleBand(); setTimeout(scheduleBand, 400);
   const act = document.querySelector(".nav-link.active"); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "center", block: "nearest" });
 }
 function initTheme() { const saved = localStorage.getItem("ltb-theme"); if (saved === "light") document.body.dataset.theme = "light"; updateThemeButton(); }
@@ -902,4 +903,25 @@ function init() {
   window.addEventListener("resize", () => { clearTimeout(state.fitT); state.fitT = setTimeout(fitBracket, 120); });
   $("#all-news").onclick = () => { location.href = "/actu"; };
 }
+/* Ligne de démarcation : suit le bas du titre de la page (zone sombre au-dessus, ardoise en dessous) */
+function updateBand() {
+  try {
+    const pg = document.querySelector(".page.active") || document.querySelector("main .page");
+    const h = pg && pg.querySelector(".page-heading,.section-heading"); if (!h) return;
+    const Y = window.scrollY, top = r => r.top + Y, bot = r => r.bottom + Y;
+    const hr = h.getBoundingClientRect(), key = (pg.id || "").replace("page-", "") || location.pathname.split("/")[1] || "";
+    let band;
+    const day = pg.querySelector(".prog-day h2"), stats = pg.querySelector(".prog-stats"), bk = pg.querySelector("#bracket"), intro = pg.querySelector(".bracket-intro");
+    if (day && stats) band = (bot(stats.getBoundingClientRect()) + top(day.getBoundingClientRect())) / 2; // Programme TV : entre les compteurs de matchs et la 1re date
+    else if (bk && intro) { // Playoffs : un peu au-dessus de « Conférence Ouest »
+      const lab = [...bk.querySelectorAll("*")].find(e => !e.children.length && /^conf/i.test(e.textContent.trim()));
+      band = lab ? top(lab.getBoundingClientRect()) - 16 : bot(intro.getBoundingClientRect()) + 16;
+    } else if (/^(home|calendar|calendrier|teams|equipes|players|joueurs|stats|statistiques|standings|classement)$/.test(key)) {
+      band = Math.max(bot(hr) + (key === "home" ? 110 : 34), top(hr) + 230); // même hauteur que « À la une »
+    } else band = bot(hr) + 34;
+    document.body.style.setProperty("--band", Math.round(band) + "px");
+  } catch (e) { /* valeur CSS par défaut */ }
+}
+let bandRaf = 0; const scheduleBand = () => { cancelAnimationFrame(bandRaf); bandRaf = requestAnimationFrame(updateBand); };
+document.addEventListener("DOMContentLoaded", () => { scheduleBand(); window.addEventListener("resize", scheduleBand); window.addEventListener("load", scheduleBand); if (window.ResizeObserver) new ResizeObserver(scheduleBand).observe(document.body); new MutationObserver(scheduleBand).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] }); });
 document.addEventListener("DOMContentLoaded", init);
