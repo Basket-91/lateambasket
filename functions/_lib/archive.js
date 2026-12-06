@@ -6,7 +6,8 @@ const HLB = "https://nba.highlightly.net/";
 const BDL = "https://api.balldontlie.io/v1/games";
 const TZ = "Europe/Paris";
 export const MAX_GAMES_RUN = 4;      // matchs traités par appel (limite de 50 sous-requêtes par exécution)
-export const MAX_HL_GAMES_DAY = 25;  // matchs demandés à Highlightly par jour (≈ 50 requêtes sur les 100 du quota)
+export const MAX_HL_GAMES_DAY = 15;  // matchs demandés à Highlightly par jour (≈ 30 requêtes sur les 100 du quota : le reste est réservé aux visiteurs)
+const KEEP = 45;                        // si Highlightly indique moins de 45 requêtes restantes, l'archivage s'arrête pour laisser le quota aux visiteurs
 const OLD_MS = 4 * 36e5;
 const DAY = 864e5;
 
@@ -67,6 +68,8 @@ async function hlJson(env, path, params, used) {
   const r = await fetch(u, { headers: { "x-rapidapi-key": env.HIGHLIGHTLY_KEY } });
   if (r.status === 429) { const e = new Error("quota"); e.quota = true; throw e; }
   if (!r.ok) throw new Error("hl " + r.status);
+  const left = parseInt(r.headers.get("x-ratelimit-requests-remaining"), 10);
+  if (Number.isFinite(left) && left < KEEP) used.low = true;
   return r.json();
 }
 // Liste Highlightly d'une journée (mêmes clés que le relais /api/hl : la liste est partagée, donc rarement redemandée)
@@ -168,6 +171,7 @@ export async function runArchive(env, cup) {
     try {
       const r = await archiveGame(env, g, cup, used, sub);
       if (r === "ok") out.done++; else { out.skipped++; waiting = true; mark(g); }
+      if (used.low) { out.note = "quota Highlightly réservé aux visiteurs"; await kv.put(capKey, String(MAX_HL_GAMES_DAY), { expirationTtl: 172800 }); break; }
     } catch (e) {
       if (e.quota) { out.note = "quota Highlightly atteint"; await kv.put(capKey, String(MAX_HL_GAMES_DAY), { expirationTtl: 172800 }); return out; }
       out.skipped++; waiting = true; mark(g);

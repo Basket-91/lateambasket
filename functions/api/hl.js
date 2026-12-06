@@ -67,6 +67,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (upstream.ok) { waitUntil((async () => { try { const o = await kv.get(skey, "json"); if (!o || Date.now() - o.t > 36e5) await kv.put(skey, JSON.stringify({ t: Date.now(), b: body })); } catch (e) {} })()); }
     else { try { const o = await kv.get(skey, "json"); if (o && o.b) return json(o.b, 200, "public, max-age=300"); } catch (e) {} }
   }
+  // Classement : dernière version reçue conservée (renouvelée au plus toutes les 30 min) et resservie si l'API est indisponible ou son quota atteint
+  const stkey = "hl:sstale:" + url.search;
+  if (p === "standings" && kv && stkey.length < 400) {
+    if (upstream.ok) { waitUntil((async () => { try { const o = await kv.get(stkey, "json"); if (!o || Date.now() - o.t > 18e5) await kv.put(stkey, JSON.stringify({ t: Date.now(), b: body })); } catch (e) {} })()); }
+    else { try { const o = await kv.get(stkey, "json"); if (o && o.b) return json(o.b, 200, "public, max-age=300"); } catch (e) {} }
+  }
   if (!upstream.ok) return json(body, upstream.status, "no-store");
 
   if (old && kv) { try { const j = JSON.parse(body); if (Array.isArray(j.data) && j.data.length) waitUntil(kv.put(mkey, body)); } catch (e) {} }

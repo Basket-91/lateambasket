@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "csp") { let l = []; try { l = (await env.STATS.get("csp:reports", "json")) || []; } catch (e) {} if (b.clear) { await env.STATS.delete("csp:reports"); l = []; } return J({ reports: l }); }
   if (b.action === "stats") return J(await getStats(env));
   if (b.action === "news") return J(await getNews(env, !!b.force));
-  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 80 });
+  if (b.action === "list") return J({ articles: await listArticles(env, true), v: 81 });
   if (b.action === "get") { const a = await getArticle(env, String(b.slug || "")); return a ? J({ article: a }) : J({ error: "Introuvable" }, 404); }
   if (b.action === "preview") return J({ html: md(String(b.body || "")) });
   if (b.action === "delete") { const s = String(b.slug || ""); if (!s) return J({ error: "slug manquant" }, 400); await deleteArticle(env, s); return J({ ok: true }); }
