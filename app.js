@@ -619,6 +619,30 @@ async function openPlayer(i) {
     $("#player-body-modal").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Saison</th><th>Équipe</th><th>MJ</th><th>PTS</th><th>REB</th><th>PD</th><th>INT</th><th>CT</th></tr></thead><tbody><tr><td>2026-27</td><td>${dot(x.ab)} ${esc(x.ab)}</td><td>${r[2]}</td><td><b>${r[3]}</b></td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6] ?? "—"}</td><td>${r[7] ?? "—"}</td></tr></tbody></table></div><p class="section-subtitle">${msg}</p>`;
   }
 }
+/* Joueurs blessés (ESPN via /api/injuries, mis à jour toutes les 6 h) : équipe et moyennes de la saison issues des statistiques du site */
+const frDate = iso => { const d = iso && new Date(iso + "T12:00:00Z"); return d && !isNaN(d) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }) : ""; };
+async function showInjuries() {
+  const body = $("#inj-body");
+  if (!state.inj) body.innerHTML = '<tr><td colspan="8" class="loading">Chargement des blessés…</td></tr>';
+  try { if (!state.teams) await loadTeams(); } catch (e) {}
+  if (!state.plRows) { try { const d = await loadSeasonLeaders(); if (d && d.roster) state.plRows = d.roster.map((r, i) => ({ i, r, ab: teamAbbr(r[1]) })); } catch (e) {} }
+  if (!state.inj) { try { const r = await fetch("/api/injuries"); state.inj = r.ok ? await r.json() : { rows: [], err: 1 }; } catch (e) { state.inj = { rows: [], err: 1 }; } }
+  renderInjuries();
+}
+state.injSort = { k: "pts", dir: -1 };
+function renderInjuries() {
+  const d = state.inj || { rows: [] }, q = norm($("#player-search").value.trim());
+  const stats = new Map((state.plRows || []).map(x => [norm(x.r[0]), x]));
+  let list = d.rows.map(x => { const m = stats.get(norm(x.n)); return { x, m, ab: m ? m.ab : (teamAbbr(x.tm) || x.ab) }; });
+  if (q) list = list.filter(o => norm(o.x.n).includes(q) || norm(o.x.tm).includes(q) || norm(o.ab).includes(q));
+  const { k, dir } = state.injSort, pt = o => (o.m ? o.m.r[3] : -1);
+  const val = { n: o => o.x.n, tm: o => o.ab, pts: pt, reb: o => (o.m ? o.m.r[4] : -1), ast: o => (o.m ? o.m.r[5] : -1), st: o => o.x.r, rd: o => o.x.rd || "9999" }[k];
+  list.sort((a, b) => { const u = val(a), v = val(b); return (typeof u === "string" ? u.localeCompare(v) : u - v) * dir || pt(b) - pt(a) || a.x.n.localeCompare(b.x.n); });
+  $$("#inj-table th[data-k]").forEach(th => th.classList.toggle("sorted", th.dataset.k === k));
+  const f = v => (v == null ? "—" : f1(v));
+  $("#inj-body").innerHTML = list.map(({ x, m, ab }) => `<tr class="pl-row"${m ? ` data-inj="${esc(x.n)}" tabindex="0"` : ""}><td><b>${esc(x.n)}</b>${x.pos ? ` <span class="muted">${esc(x.pos)}</span>` : ""}</td><td>${dot(ab)} ${esc(ab)}</td><td>${m ? `<b>${f(m.r[3])}</b>` : "—"}</td><td>${m ? f(m.r[4]) : "—"}</td><td>${m ? f(m.r[5]) : "—"}</td><td>${esc(x.ty)}</td><td><span class="inj-st inj-${x.r}">${esc(x.st)}</span></td><td>${x.rd ? esc(frDate(x.rd)) : '<span class="muted">Non communiquée</span>'}</td></tr>`).join("") || `<tr><td colspan="8" class="empty-state">${d.err ? "Liste des blessés momentanément indisponible, réessaie dans quelques instants." : "Aucun joueur trouvé."}</td></tr>`;
+  $("#player-note").textContent = `${d.rows.length} joueur${d.rows.length > 1 ? "s" : ""} sur la liste des blessés. Moyennes par match de la saison. Source : ESPN, mise à jour toutes les 6 heures${d.t ? " (dernière : " + new Date(d.t).toLocaleString("fr-FR", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + ")" : ""}. Les dates de retour sont des estimations, souvent non communiquées.`;
+}
 /* Hall of Fame : moyennes de carrière (saison régulière), figées */
 async function showHof() {
   if (!state.hof) { try { const r = await fetch("/hof.json"); state.hof = await r.json(); } catch (e) { state.hof = []; } }
@@ -992,8 +1016,10 @@ function init() {
   $("#team-modal").addEventListener("click", e => { if (e.target.id === "team-modal") $("#team-modal").close(); });
   $("#player-close").onclick = () => $("#player-modal").close();
   $("#player-modal").addEventListener("click", e => { if (e.target.id === "player-modal") $("#player-modal").close(); });
-  $("#player-search").oninput = () => { state.plLimit = 100; state.plMode === "hof" ? renderHof() : renderPlayers(); };
-  $("#pl-mode").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; state.plMode = b.dataset.m; $$("#pl-mode button").forEach(x => x.classList.toggle("active", x === b)); $("#pl-season").hidden = state.plMode === "hof"; $("#pl-hof").hidden = state.plMode !== "hof"; state.plMode === "hof" ? showHof() : renderPlayers(); });
+  $("#player-search").oninput = () => { state.plLimit = 100; state.plMode === "hof" ? renderHof() : state.plMode === "inj" ? renderInjuries() : renderPlayers(); };
+  $("#pl-mode").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; state.plMode = b.dataset.m; $$("#pl-mode button").forEach(x => x.classList.toggle("active", x === b)); $("#pl-season").hidden = state.plMode !== "season"; $("#pl-hof").hidden = state.plMode !== "hof"; $("#pl-inj").hidden = state.plMode !== "inj"; state.plMode === "hof" ? showHof() : state.plMode === "inj" ? showInjuries() : renderPlayers(); });
+  $("#inj-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; state.injSort = { k, dir: state.injSort.k === k ? -state.injSort.dir : (k === "pts" || k === "reb" || k === "ast" ? -1 : 1) }; renderInjuries(); });
+  $("#inj-body").addEventListener("click", e => { const r = e.target.closest("[data-inj]"); if (r) openPlayerByName(r.dataset.inj); });
   $("#hof-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; state.hofSort = { k, dir: state.hofSort.k === k ? -state.hofSort.dir : (k === "n" ? 1 : -1) }; $$("#hof-table th").forEach(x => x.classList.toggle("sorted", x === th)); renderHof(); });
   $("#hof-body").addEventListener("click", e => { const r = e.target.closest("[data-hof]"); if (r) openHof(r.dataset.hof); });
   $("#player-table thead").addEventListener("click", e => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = +th.dataset.k; state.plSort = { k, dir: state.plSort.k === k ? -state.plSort.dir : (k <= 1 ? 1 : -1) }; $$("#player-table th").forEach(x => x.classList.toggle("sorted", x === th)); renderPlayers(); });

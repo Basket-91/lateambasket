@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0f1a">
   <link rel="canonical" href="https://lateambasket.com/">
-  <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/favicon-48.png" sizes="48x48"><link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:type" content="website"><meta property="og:site_name" content="La Team Basket"><meta property="og:title" content="La Team Basket — L'actu NBA, au quotidien"><meta property="og:description" content="Scores, calendrier, classement, statistiques et diffuseurs français de la NBA."><meta property="og:locale" content="fr_FR">
   <meta name="description" content="La Team Basket — média indépendant francophone consacré à l'actualité NBA, aux scores et aux statistiques.">
   <title>La Team Basket — L'actu NBA, au quotidien</title>
@@ -78,9 +78,10 @@
     </section>
 
     <section class="page" id="page-players">
-      <div class="page-heading"><div><p class="eyebrow">SAISON 2026-27</p><h1>Les joueurs</h1><p class="section-subtitle">Les moyennes de chaque joueur NBA, mises à jour après chaque match. Clique sur un nom pour sa fiche.</p></div><div class="head-tools"><div class="seg" id="pl-mode"><button data-m="season" class="active">Saison 2026-27</button><button data-m="hof">Hall of Fame</button></div><input id="player-search" class="search-control" type="search" placeholder="Rechercher un joueur ou une équipe…" aria-label="Rechercher un joueur"></div></div>
+      <div class="page-heading"><div><p class="eyebrow">SAISON 2026-27</p><h1>Les joueurs</h1><p class="section-subtitle">Les moyennes de chaque joueur NBA, mises à jour après chaque match. Clique sur un nom pour sa fiche.</p></div><div class="head-tools"><div class="seg" id="pl-mode"><button data-m="season" class="active">Saison 2026-27</button><button data-m="hof">Hall of Fame</button><button data-m="inj">Blessés</button></div><input id="player-search" class="search-control" type="search" placeholder="Rechercher un joueur ou une équipe…" aria-label="Rechercher un joueur"></div></div>
       <div class="panel table-panel" id="pl-season"><div class="table-wrap"><table class="sortable" id="player-table"><thead><tr><th data-k="0">Joueur</th><th data-k="1">Équipe</th><th data-k="2">MJ</th><th data-k="3" class="sorted">PTS</th><th data-k="4">REB</th><th data-k="5">PD</th><th data-k="6">INT</th><th data-k="7">CT</th></tr></thead><tbody id="player-body"></tbody></table></div></div>
       <div class="panel table-panel" id="pl-hof" hidden><div class="table-wrap"><table class="sortable" id="hof-table"><thead><tr><th data-k="n">Joueur</th><th>Carrière</th><th>Équipes</th><th data-k="g">MJ</th><th data-k="pts" class="sorted">PTS</th><th data-k="reb">REB</th><th data-k="ast">PD</th><th data-k="t">Titres</th><th data-k="hof">Intronisé</th></tr></thead><tbody id="hof-body"></tbody></table></div></div>
+      <div class="panel table-panel" id="pl-inj" hidden><div class="table-wrap"><table id="inj-table"><thead><tr><th data-k="n">Joueur</th><th data-k="tm">Équipe</th><th data-k="pts" class="sorted">PTS</th><th data-k="reb">REB</th><th data-k="ast">PD</th><th>Blessure</th><th data-k="st">Statut</th><th data-k="rd">Retour estimé</th></tr></thead><tbody id="inj-body"></tbody></table></div></div>
       <p class="section-subtitle" id="player-note"></p>
     </section>
 
