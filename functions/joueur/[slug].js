@@ -5,6 +5,8 @@ import { SAMPLES } from "../_lib/players.js";
 const FLAG = '<span class="flag-fr" role="img" aria-label="France"></span>';
 
 export async function onRequestGet({ params }) {
+  // Les fiches d'exemple (données fictives) ne sont plus accessibles : les vraies fiches s'ouvrent depuis la page Joueurs.
+  if (SAMPLE_MODE) return new Response(null, { status: 302, headers: { Location: "/joueurs", "Cache-Control": "no-store" } });
   const p = SAMPLES.find(x => x.slug === params.slug);
   if (!p) return html(page({ title: "Joueur introuvable", description: "Cette fiche joueur n'existe pas.", path: "/joueurs", robots: "noindex", body: '<section class="page active"><div class="panel"><p class="empty-state">Fiche introuvable. <a href="/joueurs" class="text-button">Voir les joueurs →</a></p></div></section>' }), 404, "no-store");
   const a = p.avg, stat = (v, l) => `<div class="pl-stat"><b>${v}</b><span>${l}</span></div>`;
