@@ -329,9 +329,18 @@ function showTop() {
   const top = [...state.nightStats].filter(playedMin).sort((a, b) => b.pts - a.pts).slice(0, 4);
   el.innerHTML = top.map((r, i) => { const g = findGame(r.game && r.game.id); return `<div class="top-item" data-game="${r.game ? r.game.id : ""}"><span class="top-rank">0${i + 1}</span><div><h3>${esc(fullName(r.player))}</h3><p>${g ? esc(g.away) + " · " + esc(g.home) : esc(r.team.abbreviation)}</p></div><b class="top-pts">${r.pts} PTS</b></div>`; }).join("") || '<div class="empty-state">Aucune donnée.</div>';
 }
+/* Carte « À la une » de l'accueil : le dernier article (identique au rendu serveur) */
+function showFeature(n) {
+  const card = $(".feature-card"); if (!n || !card || card.classList.contains("feature-art")) return;
+  const big = String(n.img || "").replace(/\/500px-/, "/960px-").replace(/([?&]w=)500\b/, "$1960");
+  const a = document.createElement("a"); a.className = "feature-card feature-art"; a.href = "/actu/" + n.slug;
+  if (n.img) a.style.background = `linear-gradient(180deg,#0b122066 0%,#0b1220b3 45%,#0b1220f2 100%),url('${big}') ${n.imgPos || "50% 30%"}/cover no-repeat`;
+  a.innerHTML = `<div class="feature-kicker">À LA UNE <span>✦</span></div><div class="feature-content"><span class="tag">${esc(n.cat)}</span><h2>${esc(n.title)}</h2><p>${esc(n.desc)}</p><span class="primary-button">Lire l’article <span>→</span></span></div>`;
+  card.replaceWith(a);
+}
 async function showNews() {
   const box = $("#news-grid");
-  try { const r = await fetch("/api/actu"); const list = (await r.json()).slice(0, 3); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art${n.img ? " has-img" : ""}"${n.img ? ` style="background-image:url('${esc(n.img)}');background-position:${esc(n.imgPos || '50% 25%')}"` : ""}>${n.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
+  try { const r = await fetch("/api/actu"); const all = await r.json(); showFeature(all[0]); const list = (all.length > 1 ? all.slice(1, 4) : all); box.innerHTML = list.map((n, i) => `<a class="news-card" href="/actu/${esc(n.slug)}"><div class="news-art${n.img ? " has-img" : ""}"${n.img ? ` style="background-image:url('${esc(n.img)}');background-position:${esc(n.imgPos || '50% 25%')}"` : ""}>${n.img ? "" : ["NBA", "FOCUS", "24/7"][i] || "NBA"}</div><div class="news-copy"><small>${esc(n.cat)}</small><h3>${esc(n.title)}</h3><p>${esc(n.desc)}</p></div></a>`).join(""); } catch (e) { box.innerHTML = ""; }
 }
 
 /* ---------- Feuille de match ---------- */
