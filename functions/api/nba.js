@@ -1,6 +1,7 @@
 // Relais BallDontLie avec stockage en base (KV "STATS") :
 //  - "final"  : données qui ne changeront plus (mois et playoffs terminés) -> enregistrées pour toujours
-//               (seulement si la copie a été prise APRÈS la fin de la période : sinon elle est redemandée une fois)
+//               (seulement si la copie a été prise APRÈS la fin de la période : sinon elle est redemandée une fois,
+//               et une copie qui contient encore des matchs non terminés est redemandée, au plus une fois par jour)
 //  - "wait"   : données qui bougent chaque jour (mois en cours, playoffs en cours) -> si la copie est trop vieille, on attend
 //               la version fraîche avant de répondre ; en cas d'échec, l'ancienne copie est servie et on réessaie une minute plus tard
 //  - "swr"    : données qui changent peu (effectifs, calendrier à venir, mois en cours) -> servies INSTANTANÉMENT depuis la base,
@@ -26,6 +27,8 @@ function policy(path, p) {
 const J = (body, cc, tag = "") => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": cc, "X-Ltb-Store": tag } }); // X-Ltb-Store : diagnostic (onglet Réseau)
 const valid = text => { try { return Array.isArray(JSON.parse(text).data); } catch (e) { return false; } };
 const fetchUp = (env, target, opt) => fetch(target, { headers: { Authorization: env.BALLDONTLIE_KEY }, ...opt });
+
+const unfinished = text => { try { return JSON.parse(text).data.some(g => !/final/i.test(String(g.status || ""))); } catch (e) { return true; } };
 
 // Redemande les données et les enregistre. Retourne le nouveau texte, ou null en cas d'échec (l'ancienne copie reste en place, avec sa vraie date).
 // Un repère d'une minute dans le cache évite que plusieurs visiteurs relancent la même requête.
@@ -55,7 +58,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (pol && kv && key.length < 500) {
     const rec = await kv.get(key, "json");
     if (rec && rec.body) {
-      const old = pol.final ? rec.t < pol.settled : Date.now() - rec.t > pol.swr * 1000;
+      const old = pol.final ? rec.t < pol.settled || (Date.now() - rec.t > DAY && unfinished(rec.body)) : Date.now() - rec.t > pol.swr * 1000;
       if (old && (pol.final || pol.wait)) {
         const text = await refresh(env, kv, key, target, url.origin);
         return text ? J(text, "public, max-age=60", "refreshed") : J(rec.body, "public, max-age=60", "stale");
