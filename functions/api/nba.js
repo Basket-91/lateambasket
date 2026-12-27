@@ -1,5 +1,8 @@
 // Relais BallDontLie avec stockage en base (KV "STATS") :
 //  - "final"  : données qui ne changeront plus (mois et playoffs terminés) -> enregistrées pour toujours
+//               (seulement si la copie a été prise APRÈS la fin de la période : sinon elle est redemandée une fois)
+//  - "wait"   : données qui bougent chaque jour (mois en cours, playoffs en cours) -> si la copie est trop vieille, on attend
+//               la version fraîche avant de répondre ; en cas d'échec, l'ancienne copie est servie et on réessaie une minute plus tard
 //  - "swr"    : données qui changent peu (effectifs, calendrier à venir, mois en cours) -> servies INSTANTANÉMENT depuis la base,
 //               puis revérifiées en arrière-plan quand elles sont plus vieilles que le délai indiqué (stale-while-revalidate)
 //  - sinon    : cache court de 5 minutes (scores du jour)
@@ -12,17 +15,33 @@ function policy(path, p) {
   if (path !== "games") return null;
   const now = new Date(), cur = now.getUTCMonth() >= 8 ? now.getUTCFullYear() : now.getUTCFullYear() - 1; // saison BDL en cours
   const seasons = p.getAll("seasons[]").map(Number), start = p.get("start_date"), end = p.get("end_date"), today = iso(Date.now());
-  if (p.get("postseason") === "true") return seasons.length && seasons.every(y => y < cur) ? { final: true } : { swr: 900 };
-  if (end && end < iso(Date.now() - 2 * DAY)) return { final: true };            // plus aucun match à jouer : définitif
-  if (start && start > today) return { swr: 7 * 86400 };                          // calendrier à venir : vérifié chaque semaine
+  if (p.get("postseason") === "true") return seasons.length && seasons.every(y => y < cur) ? { final: true, settled: Date.UTC(Math.max(...seasons) + 1, 8, 1) } : { swr: 900, wait: true };
+  if (end && end < iso(Date.now() - 2 * DAY)) return { final: true, settled: Date.parse(end) + 2 * DAY }; // plus aucun match à jouer : définitif
+  if (start && start > today) return { swr: 86400 };                              // calendrier à venir : vérifié chaque jour
   if (p.has("team_ids[]") || p.has("team_ids")) return { swr: 1800 };
-  if (start && end && Date.parse(end) - Date.parse(start) >= 20 * DAY) return { swr: 600 }; // mois en cours
+  if (start && end && Date.parse(end) - Date.parse(start) >= 20 * DAY) return { swr: 600, wait: true }; // mois en cours
   if (p.has("seasons[]")) return { swr: 3600 };
   return null;
 }
 const J = (body, cc, tag = "") => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": cc, "X-Ltb-Store": tag } }); // X-Ltb-Store : diagnostic (onglet Réseau)
 const valid = text => { try { return Array.isArray(JSON.parse(text).data); } catch (e) { return false; } };
-const fetchUp = (env, target) => fetch(target, { headers: { Authorization: env.BALLDONTLIE_KEY } });
+const fetchUp = (env, target, opt) => fetch(target, { headers: { Authorization: env.BALLDONTLIE_KEY }, ...opt });
+
+// Redemande les données et les enregistre. Retourne le nouveau texte, ou null en cas d'échec (l'ancienne copie reste en place, avec sa vraie date).
+// Un repère d'une minute dans le cache évite que plusieurs visiteurs relancent la même requête.
+async function refresh(env, kv, key, target, origin) {
+  try {
+    const cache = caches.default, busy = new Request(origin + "/__maj?k=" + encodeURIComponent(key));
+    if (await cache.match(busy)) return null;
+    await cache.put(busy, new Response("1", { headers: { "Cache-Control": "public, max-age=60" } }));
+    const r = await fetchUp(env, target, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const text = await r.text();
+    if (!valid(text)) return null;
+    try { await kv.put(key, JSON.stringify({ t: Date.now(), body: text })); } catch (e) {}
+    return text;
+  } catch (e) { return null; }
+}
 
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
@@ -36,13 +55,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (pol && kv && key.length < 500) {
     const rec = await kv.get(key, "json");
     if (rec && rec.body) {
-      if (!pol.final && Date.now() - rec.t > pol.swr * 1000) {
-        waitUntil((async () => {                              // revérification en arrière-plan
-          await kv.put(key, JSON.stringify({ t: Date.now(), body: rec.body }));   // évite que plusieurs visiteurs la relancent
-          const r = await fetchUp(env, target);
-          if (r.ok) { const text = await r.text(); if (valid(text)) await kv.put(key, JSON.stringify({ t: Date.now(), body: text })); }
-        })());
+      const old = pol.final ? rec.t < pol.settled : Date.now() - rec.t > pol.swr * 1000;
+      if (old && (pol.final || pol.wait)) {
+        const text = await refresh(env, kv, key, target, url.origin);
+        return text ? J(text, "public, max-age=60", "refreshed") : J(rec.body, "public, max-age=60", "stale");
       }
+      if (old) waitUntil(refresh(env, kv, key, target, url.origin)); // revérification en arrière-plan
       return J(rec.body, "public, max-age=60", pol.final ? "hit-final" : "hit");
     }
     const r = await fetchUp(env, target);
